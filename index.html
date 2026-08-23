@@ -28,6 +28,7 @@ button,select,input,textarea{padding:10px;margin:5px;background:#172554;color:wh
 </div>
 </div>
 
+<!-- گزارش همه بدون تغییر -->
 <div id="all" class="page">
 <button onclick="openPage('home')">← بازگشت</button>
 <h2>گزارش همه</h2>
@@ -39,38 +40,61 @@ button,select,input,textarea{padding:10px;margin:5px;background:#172554;color:wh
 <div id="allReports"></div>
 </div>
 
+<!-- فقط بخش گزارش بهبود یافته -->
 <div id="report" class="page">
 <button onclick="openPage('home')">← بازگشت</button>
 <h2>گزارش</h2>
-<button onclick="show('newClass')">ایجاد صنف جدید</button>
-<button onclick="show('weekly')">گزارش هفته وار</button>
 
-<div id="newClass" class="box" style="display:none">
+<button onclick="showReportPart('newClass')">ایجاد صنف جدید</button>
+<button onclick="showReportPart('weekly')">گزارش هفته وار</button>
+
+<div id="newClass" class="box">
 <h3>ایجاد صنف جدید</h3>
+
 <input placeholder="نام استاد">
 <input placeholder="نام صنف">
-<select><option>معارف ۱</option><option>معارف ۲</option></select>
-<h4>شاگردان</h4>
+
+<select id="book" onchange="showTitles()">
+<option>انتخاب کتاب</option>
+<option value="m1">معارف ۱</option>
+<option value="m2">معارف ۲</option>
+</select>
+
+<div id="titles"></div>
+
+<h4>ثبت شاگردان</h4>
+<div id="students">
 <input placeholder="نام شاگرد">
-<input placeholder="نام شاگرد">
+</div>
+
+<button onclick="addStudent()">+ افزودن شاگرد</button>
 <button>ذخیره صنف</button>
 </div>
 
+
 <div id="weekly" class="box" style="display:none">
 <h3>گزارش هفته وار</h3>
-<select><option>انتخاب صنف</option></select>
+
 <select>
-<option>انتخاب عنوان درس</option>
-<option>تیوری رشد و بلوغ</option>
-<option>ارکان رسالت</option>
-<option>بینش اسلامی، پایه‌های ثقافت اسلامی</option>
+<option>انتخاب صنف ثبت شده</option>
 </select>
-<h4>حاضری</h4>
+
+<select>
+<option>انتخاب عنوان تدریس</option>
+</select>
+
+<input placeholder="شماره هفته">
+
+<textarea placeholder="توضیحات تدریس"></textarea>
+
+<h3>حاضری</h3>
 <div class="student">احمد محمدی ☐ غیر حاضر</div>
 <div class="student">علی احمدی ☐ غیر حاضر</div>
-<textarea placeholder="گزارش هفته"></textarea>
+
+<button>ثبت گزارش</button>
 </div>
 </div>
+
 
 <script>
 const data=[
@@ -84,23 +108,35 @@ document.getElementById('home').style.display='none';
 document.getElementById(id).style.display='block';
 if(id==='all') render(data);
 }
-function show(id){
+
+function showReportPart(id){
 document.querySelectorAll('#report .box').forEach(x=>x.style.display='none');
 document.getElementById(id).style.display='block';
 }
+
+function addStudent(){
+document.getElementById('students').innerHTML += '<input placeholder="نام شاگرد">';
+}
+
+function showTitles(){
+let b=document.getElementById('book').value;
+let t=document.getElementById('titles');
+if(b==='m1'){
+t.innerHTML='<h3>عناوین معارف ۱</h3><select><option>تیوری رشد و بلوغ</option><option>ارکان رسالت</option><option>بینش اسلامی، پایه‌های ثقافت اسلامی</option><option>روابط شناخت، عقیده و عمل</option><option>مقایسه جهان‌بینی‌ها در ساختار جامعه ایده‌آل</option><option>انسان در جهان‌بینی اسلامی</option><option>انسان در فلسفه مولانا جلال‌الدین محمد بلخی</option><option>بحث عرفان و تصوف اسلامی</option><option>رستاخیز اسلامی</option></select>';
+}
+if(b==='m2'){
+t.innerHTML='<h3>عناوین معارف ۲</h3><select><option>عنوان‌های معارف ۲</option></select>';
+}
+
+}
+
 function render(list){
 let box=document.getElementById('allReports'); box.innerHTML='';
 list.forEach(t=>{
 let a=document.createElement('div'); a.className='teacher';
 a.innerHTML='<h3>استاد '+t.teacher+'</h3>';
 t.classes.forEach(c=>{
-let x=`<div class="classbox">
-صنف: ${c.name}<br>
-کتاب: ${c.book}<br>
-عنوان فعلی: ${c.current}<br>
-عناوین تکمیل شده: ${c.done}<br>
-تعداد شاگردان: ${c.students}<br>
-<h4>غیر حاضرین</h4>`;
+let x=`<div class="classbox">صنف: ${c.name}<br>کتاب: ${c.book}<br>عنوان فعلی: ${c.current}<br>عناوین تکمیل شده: ${c.done}<br>تعداد شاگردان: ${c.students}<h4>غیر حاضرین</h4>`;
 c.absent.forEach((s,i)=>{
 x+=`<div class="student" onclick="detail('${t.teacher+i}')">${s.name} - ${s.count} بار غیبت<div class="detail" id="${t.teacher+i}">${s.details.join('<br>')}</div></div>`;
 });
@@ -109,8 +145,16 @@ x+='</div>'; a.innerHTML+=x;
 box.appendChild(a);
 });
 }
-function detail(id){let x=document.getElementById(id);x.style.display=x.style.display==='block'?'none':'block'}
-function filterTeacher(v){render(v==='all'?data:data.filter(x=>x.teacher===v))}
+
+function detail(id){
+let x=document.getElementById(id);
+x.style.display=x.style.display==='block'?'none':'block';
+}
+
+function filterTeacher(v){
+render(v==='all'?data:data.filter(x=>x.teacher===v))
+}
 </script>
+
 </body>
 </html>
