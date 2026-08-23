@@ -2,97 +2,115 @@
 <html lang="fa" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>سامانه گزارش آموزشی</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>گزارش هوشمند</title>
 <style>
-body{background:#06101f;color:white;font-family:tahoma;padding:30px}
-h1{text-align:center;color:#38bdf8}
-.cards{display:flex;gap:30px;justify-content:center;margin:60px;flex-wrap:wrap}
-.card{width:260px;height:170px;border-radius:30px;border:1px solid #38bdf8;background:#12233d;box-shadow:0 0 25px #0284c7;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;cursor:pointer}
-.panel{display:none;background:#111827;padding:25px;border-radius:20px}
-input,select,textarea,button{padding:10px;margin:5px;background:#1e293b;color:white;border:1px solid #475569;border-radius:8px}
-button{background:#2563eb}
-.item{padding:8px;border-bottom:1px solid #334155}
+*{box-sizing:border-box}
+body{margin:0;padding:20px;background:#06101f;color:#fff;font-family:tahoma}
+h1{text-align:center;color:#38bdf8;font-size:clamp(35px,6vw,55px);font-weight:900}
+.menu{display:flex;justify-content:center;gap:25px;flex-wrap:wrap;margin-top:50px}
+.card{width:min(90vw,360px);height:170px;background:#111827;border:1px solid #38bdf8;border-radius:30px;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,5vw,40px);font-weight:bold;cursor:pointer;transition:.25s}
+.card:hover,.card:active{transform:scale(1.1);box-shadow:0 0 40px #38bdf8}
+.page{display:none}
+.box{background:#111827;border-radius:20px;padding:20px;margin-top:20px;border:1px solid #334155}
+button,select,input,textarea{padding:10px;margin:5px;background:#172554;color:white;border:1px solid #38bdf8;border-radius:10px}
+.teacher,.classbox,.student{background:#172554;border-radius:15px;padding:15px;margin:10px 0}
+.detail{display:none;background:#020617;padding:10px;margin-top:5px}
 </style>
 </head>
 <body>
 
-<h1>مرکز هوشمند گزارش آموزشی</h1>
-
-<div class="cards">
-<div class="card" onclick="openBox('all')">📊<br>گزارش همه</div>
-<div class="card" onclick="openBox('menu')">📝<br>گزارش</div>
+<div id="home">
+<h1>گزارش هوشمند</h1>
+<div class="menu">
+<div class="card" onclick="openPage('all')">گزارش همه</div>
+<div class="card" onclick="openPage('report')">گزارش</div>
+</div>
 </div>
 
-<div id="all" class="panel">
-<h2>گزارش همه صنف‌ها</h2>
-<div class="item">صنف ثبت شده - پیشرفت تدریس - آخرین گزارش</div>
-</div>
-
-<div id="menu" class="panel">
-<h2>گزارش</h2>
-<button onclick="openBox('newClass')">ایجاد صنف جدید</button>
-<button onclick="openBox('weekly')">گزارش هفته‌وار</button>
-</div>
-
-<div id="newClass" class="panel">
-<h2>ایجاد صنف جدید</h2>
-<input id="className" placeholder="نام صنف">
-<br>
-<select id="book" onchange="showTitles()">
-<option>انتخاب کتاب</option>
-<option value="m1">معارف ۱</option>
-<option value="m2">معارف ۲</option>
+<div id="all" class="page">
+<button onclick="openPage('home')">← بازگشت</button>
+<h2>گزارش همه</h2>
+<select onchange="filterTeacher(this.value)" id="teacherFilter">
+<option value="all">همه استادان</option>
+<option value="احمد">استاد احمد</option>
+<option value="محمد">استاد محمد</option>
 </select>
-<div id="titles"></div>
-<h3>ثبت شاگردان</h3>
-<div id="students">
-<input placeholder="نام شاگرد">
+<div id="allReports"></div>
 </div>
-<button onclick="addStudent()">+ افزودن شاگرد</button>
+
+<div id="report" class="page">
+<button onclick="openPage('home')">← بازگشت</button>
+<h2>گزارش</h2>
+<button onclick="show('newClass')">ایجاد صنف جدید</button>
+<button onclick="show('weekly')">گزارش هفته وار</button>
+
+<div id="newClass" class="box" style="display:none">
+<h3>ایجاد صنف جدید</h3>
+<input placeholder="نام استاد">
+<input placeholder="نام صنف">
+<select><option>معارف ۱</option><option>معارف ۲</option></select>
+<h4>شاگردان</h4>
+<input placeholder="نام شاگرد">
+<input placeholder="نام شاگرد">
 <button>ذخیره صنف</button>
 </div>
 
-<div id="weekly" class="panel">
-<h2>گزارش هفته‌وار</h2>
+<div id="weekly" class="box" style="display:none">
+<h3>گزارش هفته وار</h3>
+<select><option>انتخاب صنف</option></select>
 <select>
-<option>انتخاب صنف ثبت شده</option>
-<option>صنف ۷ الف</option>
+<option>انتخاب عنوان درس</option>
+<option>تیوری رشد و بلوغ</option>
+<option>ارکان رسالت</option>
+<option>بینش اسلامی، پایه‌های ثقافت اسلامی</option>
 </select>
-<br>
-<select>
-<option>انتخاب عنوان تدریس</option>
-</select>
-<br>
-<input placeholder="شماره هفته">
-<textarea placeholder="توضیحات تدریس"></textarea>
-
-<h3>حاضری</h3>
-<div class="item">احمد - حاضر / غیر حاضر</div>
-<div class="item">محمد - حاضر / غیر حاضر</div>
-<div class="item">علی - حاضر / غیر حاضر</div>
-
-<button>ثبت گزارش</button>
+<h4>حاضری</h4>
+<div class="student">احمد محمدی ☐ غیر حاضر</div>
+<div class="student">علی احمدی ☐ غیر حاضر</div>
+<textarea placeholder="گزارش هفته"></textarea>
+</div>
 </div>
 
 <script>
-function openBox(id){
-document.querySelectorAll('.panel').forEach(x=>x.style.display='none');
+const data=[
+{teacher:"احمد",classes:[{name:"صنف ۷ الف",book:"معارف ۱",current:"بینش اسلامی، پایه‌های ثقافت اسلامی",done:5,students:30,absent:[{name:"احمد محمدی",count:3,details:["هفته ۵ - ارکان رسالت","هفته ۸ - بینش اسلامی"]}]}]},
+{teacher:"محمد",classes:[{name:"صنف ۸ ب",book:"معارف ۲",current:"اقتصاد اسلامی",done:6,students:27,absent:[{name:"حسن",count:2,details:["هفته ۳ - عنوان درس"]}]}]}
+];
+
+function openPage(id){
+document.querySelectorAll('.page').forEach(x=>x.style.display='none');
+document.getElementById('home').style.display='none';
+document.getElementById(id).style.display='block';
+if(id==='all') render(data);
+}
+function show(id){
+document.querySelectorAll('#report .box').forEach(x=>x.style.display='none');
 document.getElementById(id).style.display='block';
 }
-function addStudent(){
-document.getElementById('students').innerHTML += '<input placeholder="نام شاگرد">';
+function render(list){
+let box=document.getElementById('allReports'); box.innerHTML='';
+list.forEach(t=>{
+let a=document.createElement('div'); a.className='teacher';
+a.innerHTML='<h3>استاد '+t.teacher+'</h3>';
+t.classes.forEach(c=>{
+let x=`<div class="classbox">
+صنف: ${c.name}<br>
+کتاب: ${c.book}<br>
+عنوان فعلی: ${c.current}<br>
+عناوین تکمیل شده: ${c.done}<br>
+تعداد شاگردان: ${c.students}<br>
+<h4>غیر حاضرین</h4>`;
+c.absent.forEach((s,i)=>{
+x+=`<div class="student" onclick="detail('${t.teacher+i}')">${s.name} - ${s.count} بار غیبت<div class="detail" id="${t.teacher+i}">${s.details.join('<br>')}</div></div>`;
+});
+x+='</div>'; a.innerHTML+=x;
+});
+box.appendChild(a);
+});
 }
-function showTitles(){
-let b=document.getElementById('book').value;
-let t=document.getElementById('titles');
-if(b==='m1'){
-t.innerHTML='<h3>عناوین معارف ۱</h3><select><option>تیوری رشد و بلوغ</option><option>ارکان رسالت</option><option>بینش اسلامی، پایه‌های ثقافت اسلامی</option><option>روابط شناخت، عقیده و عمل</option><option>مقایسه جهان‌بینی‌ها در ساختار جامعه ایده‌آل</option><option>انسان در جهان‌بینی اسلامی</option><option>انسان در فلسفه مولانا جلال‌الدین محمد بلخی</option><option>بحث عرفان و تصوف اسلامی</option><option>رستاخیز اسلامی</option></select>';
-}
-if(b==='m2'){
-t.innerHTML='<h3>عناوین معارف ۲</h3><select><option>عنوان‌های واقعی کتاب معارف ۲</option></select>';
-}
-}
+function detail(id){let x=document.getElementById(id);x.style.display=x.style.display==='block'?'none':'block'}
+function filterTeacher(v){render(v==='all'?data:data.filter(x=>x.teacher===v))}
 </script>
 </body>
 </html>
