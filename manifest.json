@@ -1,7 +1,7 @@
 {
   "name": "سامانه مدیریت آموزش",
   "short_name": "آموزش",
-  "start_url": "/",
+"start_url": "/School-data/"
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#4b35d8",
