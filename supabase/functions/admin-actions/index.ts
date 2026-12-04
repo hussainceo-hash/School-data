@@ -129,6 +129,39 @@ function weeklyLink(token: string) {
   return APP_URL.replace(/#.*$/, "") + "#w=" + token;
 }
 
+function regLinkFor(token: string) {
+  return APP_URL.replace(/#.*$/, "") + "#r=" + token;
+}
+
+function renderRegister(teacherName: string, link: string) {
+  const subject = "ثبت صنف‌های شما";
+  const lead = "لطفاً صنف‌هایی را که درس می‌دهید ثبت کنید: نام صنف، روزهای صنف، حضوری یا آنلاین، و نام شاگردان. اگر چند صنف دارید، هر کدام را جدا ثبت کنید. بعد از تأیید مدیر، روزهای صنف لینک ارزیابی هفته‌وار برایتان می‌آید.";
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f6ecdd;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#2a190c">
+<div style="max-width:520px;margin:0 auto;background:#fffaf2;border:1px solid #e5cfae;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#a8690f,#c45612)"></div>
+  <div style="padding:26px 24px">
+    <div style="color:#a8690f;font-weight:800;font-size:13px">ثبت صنف</div>
+    <h1 style="margin:6px 0 14px;font-size:24px;line-height:1.4;color:#2a190c">صنف‌های خود را ثبت کنید</h1>
+    <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
+    <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت صنف</a></p>
+    <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک ۳۰ روز کار می‌کند و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+  </div>
+</div></body></html>`;
+  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${link}\n\nاین لینک فقط مخصوص شماست.`;
+  return { subject, html, text };
+}
+
+async function loadTeachers(teacherIds: unknown) {
+  if (!Array.isArray(teacherIds) || teacherIds.length === 0 || teacherIds.length > 500) throw new Error("فهرست استادان نامعتبر است");
+  if (!teacherIds.every((id) => typeof id === "string" && UUID.test(id))) throw new Error("فهرست استادان نامعتبر است");
+  const { data, error } = await admin.from("q_teachers").select("id,full_name,email,active").in("id", teacherIds as string[]);
+  if (error) throw new Error(error.message);
+  const active = (data ?? []).filter((t) => t.active);
+  if (active.length === 0) throw new Error("هیچ استاد فعالی انتخاب نشده است");
+  return active;
+}
+
 type SessionRow = {
   id: string;
   session_date: string;
@@ -143,7 +176,7 @@ type SessionRow = {
   } | null;
 };
 
-function renderWeekly(className: string, teacherName: string, dateStr: string, link: string, reminder: boolean) {
+function renderWeekly(className: string, teacherName: string, dateStr: string, link: string, reminder: boolean, regLink = "") {
   const when = dayLabel(dateStr);
   const subject = reminder ? `یادآوری: ارزیابی ${className} — ${when}` : `ارزیابی هفته‌وار: ${className} — ${when}`;
   const lead = reminder
@@ -159,10 +192,15 @@ function renderWeekly(className: string, teacherName: string, dateStr: string, l
     <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
     <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
     <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت ارزیابی</a></p>
+    ${regLink ? `<div style="margin:0 0 20px;padding:14px 16px;background:#f6ecdd;border-radius:14px">
+      <p style="margin:0 0 10px;font-weight:800">آیا صنف جدیدی شروع کرده‌اید؟</p>
+      <p style="margin:0"><a href="${esc(regLink)}" style="display:inline-block;background:#fffaf2;border:1.5px solid #c45612;color:#a8460c;font-weight:800;text-decoration:none;border-radius:10px;padding:8px 18px">بلی، ثبت صنف جدید</a>
+      <span style="color:#7a5d41;font-size:12px;margin-right:8px">اگر نه، کاری لازم نیست.</span></p>
+    </div>` : ""}
     <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک فقط برای همین صنف و همین جلسه است و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
   </div>
 </div></body></html>`;
-  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\nاین لینک فقط مخصوص شماست.`;
+  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\n${regLink ? `صنف جدیدی شروع کرده‌اید؟ ثبت صنف جدید:\n${regLink}\n\n` : ""}این لینک فقط مخصوص شماست.`;
   return { subject, html, text };
 }
 
@@ -198,7 +236,10 @@ async function sendSessions(rows: SessionRow[], kind: "invite" | "reminder") {
     }
     const stamp = kind === "invite" ? { sent_at: new Date().toISOString() } : { reminded_at: new Date().toISOString() };
     try {
-      await sendEmail({ email: t.email, name: t.full_name }, renderWeekly(c.name, t.full_name, w.session_date, weeklyLink(token), kind === "reminder"));
+      await sendEmail(
+        { email: t.email, name: t.full_name },
+        renderWeekly(c.name, t.full_name, w.session_date, weeklyLink(token), kind === "reminder", kind === "reminder" ? "" : regLinkFor(token)),
+      );
       await admin.from("w_sessions").update(stamp).eq("id", w.id);
       results.push({ id: w.id, ok: true });
     } catch (err) {
@@ -321,13 +362,13 @@ Deno.serve(async (req) => {
         let sample;
         if (usable.length) {
           const w = usable[0];
-          sample = renderWeekly(w.w_classes!.name, w.w_classes!.q_teachers!.full_name, w.session_date, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder");
+          sample = renderWeekly(w.w_classes!.name, w.w_classes!.q_teachers!.full_name, w.session_date, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder", body.kind === "reminder" ? "" : regLinkFor("•••• لینک شخصی ••••"));
         } else {
           // sample for approving automatic sending
           const { data: c } = await admin.from("w_classes").select("name,q_teachers(full_name)").eq("active", true).not("teacher_id", "is", null).limit(1).maybeSingle();
           const today = new Date().toISOString().slice(0, 10);
           // deno-lint-ignore no-explicit-any
-          sample = renderWeekly(c?.name ?? "نام صنف", (c as any)?.q_teachers?.full_name ?? "نام استاد", today, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder");
+          sample = renderWeekly(c?.name ?? "نام صنف", (c as any)?.q_teachers?.full_name ?? "نام استاد", today, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder", body.kind === "reminder" ? "" : regLinkFor("•••• لینک شخصی ••••"));
         }
         return json({
           recipients: usable.map((w) => ({
@@ -390,6 +431,49 @@ Deno.serve(async (req) => {
         // block sign-in too
         await admin.auth.admin.updateUserById(id, { ban_duration: "876000h" });
         return json({ ok: true });
+      }
+
+      // ---------- class registration links ----------
+      case "preview_reg": {
+        const teachers = await loadTeachers(body.teacher_ids);
+        const sample = renderRegister(teachers[0].full_name, regLinkFor("•••• لینک شخصی هر استاد ••••"));
+        return json({
+          recipients: teachers.map((t) => ({ id: t.id, full_name: t.full_name, email: t.email })),
+          subject: sample.subject,
+          html: sample.html,
+          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
+        });
+      }
+
+      case "send_reg": {
+        if (!BREVO_API_KEY || !SENDER_EMAIL) return fail("BREVO_API_KEY و SENDER_EMAIL در Secrets تنظیم نشده‌اند", 500);
+        const teachers = await loadTeachers(body.teacher_ids);
+        const results: { id: string; ok: boolean; error?: string }[] = [];
+        for (const t of teachers) {
+          const token = newToken();
+          // older registration links of this teacher stop working
+          await admin.from("w_reg_links").update({ revoked_at: new Date().toISOString() }).eq("teacher_id", t.id).is("revoked_at", null);
+          const { data: link, error } = await admin
+            .from("w_reg_links")
+            .insert({ teacher_id: t.id, token_hash: await sha256hex(token) })
+            .select("id")
+            .single();
+          if (error || !link) {
+            results.push({ id: t.id, ok: false, error: error?.message ?? "خطای دیتابیس" });
+            continue;
+          }
+          try {
+            await sendEmail({ email: t.email, name: t.full_name }, renderRegister(t.full_name, regLinkFor(token)));
+            await admin.from("w_reg_links").update({ sent_at: new Date().toISOString() }).eq("id", link.id);
+            results.push({ id: t.id, ok: true });
+          } catch (err) {
+            const msg = String((err as Error).message ?? err).slice(0, 300);
+            await admin.from("w_reg_links").update({ email_error: msg }).eq("id", link.id);
+            results.push({ id: t.id, ok: false, error: msg });
+          }
+        }
+        return json({ results });
       }
 
       default:

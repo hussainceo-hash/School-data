@@ -117,16 +117,23 @@ function WeekSummary({ c }) {
   const a = useMemo(() => (w ? analyse(w, c.teachers) : null), [w, c.teachers]);
   if (c.wErr) return <div className="banner">ارزیابی هفته‌وار: {c.wErr}. اگر جدول‌ها هنوز ساخته نشده‌اند، اسکریپت <b>03-weekly.sql</b> را اجرا کنید.</div>;
   if (!w) return <p className="muted">در حال بارگذاری…</p>;
-  if (!w.classes.length) {
+  const pendingN = w.classes.filter((x) => x.pending).length;
+  const pendingBanner = pendingN > 0 && (
+    <div className="banner">{fa(pendingN)} صنف که استادان ثبت کرده‌اند در انتظار تأیید شماست. <button className="btn sm primary" style={{ marginInlineStart: 8 }} onClick={() => c.go('classes')}>بررسی و تأیید</button></div>
+  );
+  if (!w.classes.some((x) => !x.pending)) {
     return (
+      <>
+      {pendingBanner}
       <div className="emptybox">
         <strong>از اینجا شروع کنید</strong>
-        ۱) «استادان»: نام و ایمیل. ۲) «صنف‌ها»: صنف‌های قبلی را وارد کنید یا بسازید؛ استاد و روزها را بگذارید. ۳) «ارزیابی هفته»: پیش‌نمایش ایمیل را ببینید و ارسال خودکار را تأیید کنید.
+        ۱) «استادان»: نام و ایمیل. ۲) «صنف‌ها»: «درخواست ثبت صنف از استادان» را بفرستید تا خودشان صنف و شاگردانشان را ثبت کنند (یا صنف‌های قبلی را وارد کنید)، بعد تأیید کنید. ۳) «ارزیابی هفته»: پیش‌نمایش ایمیل را ببینید و ارسال خودکار را تأیید کنید.
         <div className="row" style={{ justifyContent: 'center', marginTop: 12 }}>
           <button className="btn primary" onClick={() => c.go('classes')}><Icon name="book" />صنف‌ها</button>
           <button className="btn" onClick={() => c.go('teachers')}><Icon name="users" />استادان</button>
         </div>
       </div>
+      </>
     );
   }
   const stats = weekClassStats(w, a, w.thisWeek);
@@ -141,6 +148,7 @@ function WeekSummary({ c }) {
   const alerts = a.absentStreak.length + a.dropped.length;
   return (
     <>
+      {pendingBanner}
       {!w.settings?.auto_send && (
         <div className="banner">ارسال خودکار ایمیل‌های هفته‌وار هنوز تأیید نشده. <button className="btn sm primary" style={{ marginInlineStart: 8 }} onClick={() => c.go('weekly')}>پیش‌نمایش و تأیید</button></div>
       )}

@@ -25,7 +25,10 @@ export function useWeeklyData(weeks = 26) {
           .gte('w_sessions.week_start', from).order('session_id').order('student_id')),
       ]);
       if (st.error) throw st.error;
-      setW({ today, thisWeek, from, weeks, settings: st.data, classes, students, sessions, answers, evals });
+      // registration links (05-register.sql); an older database simply has none
+      const reg = await sb.from('w_reg_links').select('id,teacher_id,created_at,expires_at,revoked_at,sent_at,opened_at,used_at,email_error').order('created_at', { ascending: false }).limit(1000);
+      const regLinks = reg.error ? [] : reg.data;
+      setW({ today, thisWeek, from, weeks, settings: st.data, classes, students, sessions, answers, evals, regLinks, regReady: !reg.error });
       setErr(null);
     } catch (e) {
       setErr(e.message || String(e));

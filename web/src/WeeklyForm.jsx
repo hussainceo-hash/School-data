@@ -59,6 +59,10 @@ export default function WeeklyForm({ token }) {
           </p>
           <p className="muted small" style={{ margin: 0 }}>تا چند روز می‌توانید با همین لینک آن را ویرایش کنید.</p>
           <button className="btn ghost" style={{ alignSelf: 'center' }} onClick={() => setDone(null)}>ویرایش</button>
+          <div className="qblock" style={{ textAlign: 'center', alignItems: 'center' }}>
+            <h3>آیا صنف جدیدی شروع کرده‌اید؟</h3>
+            <button className="btn primary" onClick={() => { location.hash = '#r=' + token; window.scrollTo({ top: 0 }); }}><Icon name="plus" />بلی، ثبت صنف جدید</button>
+          </div>
         </div>
       </div>
     );
