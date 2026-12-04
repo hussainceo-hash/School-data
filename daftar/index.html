@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>دفتر شعبه — مدیریت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("daftar-theme")||"light"}catch(e){document.documentElement.dataset.theme="light"}</script>
+<link rel="stylesheet" href="style.css">
+<style>
+.top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:18px 0 6px}
+.brand{display:flex;align-items:center;gap:16px}
+.brand h1{font-weight:900}
+.top .sub{font-size:14px;margin-top:6px}
+.tabs{display:flex;gap:4px;padding:5px;margin:8px 0 22px;overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);scrollbar-width:none}
+.tabs button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;font-weight:700;background:none;border:0;border-radius:14px;padding:0 16px;color:var(--muted);cursor:pointer;min-height:46px;white-space:nowrap;transition:background .25s,color .25s,box-shadow .25s}
+.tabs button svg{width:18px;height:18px}
+.tabs button[aria-selected=true]{background:var(--tile);color:#fff;box-shadow:0 8px 22px -8px var(--accent),inset 0 0 0 1px rgba(255,255,255,.08)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
+@media(max-width:700px){.stats{grid-template-columns:minmax(0,1fr)}}
+.stat{display:flex;flex-direction:column;gap:10px}
+.stat .head{display:flex;align-items:center;gap:12px}
+.stat .big{font-size:clamp(32px,5vw,44px);font-weight:900;line-height:1.05;margin-top:auto}
+.stat .lbl{font-size:14px;color:var(--muted);font-weight:600}
+.rowhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.list{display:grid;gap:10px}
+.trow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;transition:transform .2s,box-shadow .2s}
+.trow:hover{transform:translateY(-1px)}
+.trow .av{--s:44px;font-weight:800;font-size:17px}
+.trow .name{font-weight:800;font-size:16px}
+.trow .meta{font-size:14px;color:var(--muted)}
+.trow .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.trow.noav{grid-template-columns:minmax(0,1fr) auto}
+@media(max-width:600px){.trow{grid-template-columns:auto minmax(0,1fr)}.trow.noav{grid-template-columns:minmax(0,1fr)}.trow .btns{grid-column:1/-1;justify-content:flex-start}}
+.rep h3{margin:0;font-size:17px;font-weight:800}
+.rep dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 16px;margin:12px 0 0;font-size:15px}
+.rep dt{color:var(--muted)}
+.rep dd{margin:0;white-space:pre-wrap}
+.rep .flag{margin-top:12px;padding:10px 14px;border-radius:12px;background:var(--wait-bg);color:var(--wait);font-size:14px;white-space:pre-wrap}
+.empty{padding:32px;text-align:center;color:var(--muted)}
+.loginwrap{position:relative;min-height:88vh;display:grid;place-items:center;isolation:isolate;overflow:hidden}
+.loginwrap .blob{top:50%;left:50%;translate:-50% -58%}
+.login{width:min(380px,100%);text-align:center;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+.login .glyph{margin:4px auto 18px}
+.login h1{font-size:34px;font-weight:900}
+.login form{text-align:right}
+.err{color:var(--danger);font-size:14px;min-height:1.4em;margin:8px 0 0}
+details.card summary{cursor:pointer;font-weight:800;min-height:28px}
+.lchips{display:flex;flex-wrap:wrap;gap:4px}.lchips span{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--sent-bg);color:var(--sent);font-weight:600}
+.hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.sec-title{font-size:clamp(24px,3.6vw,32px);font-weight:900;margin:0}
+</style>
+</head>
+<body>
+<div id="demo" class="demo" hidden>حالت نمایشی — هر ایمیل و رمزی پذیرفته می‌شود. فرم استاد را ببینید: <a href="r.html#demo-ahmad">استاد احمد</a> · <a href="r.html#demo-farida">استاد فریده</a> · <a href="r.html#demo-mahmood">استاد محمود</a></div>
+
+<section id="loginView" class="wrap" hidden>
+  <div class="loginwrap">
+    <div class="blob" aria-hidden="true"></div>
+    <div class="card login">
+      <div class="glyph lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></div>
+      <h1>دفتر شعبه</h1>
+      <p class="muted" style="margin:14px 0 6px">ورود مدیریت</p>
+      <form id="loginForm">
+        <label for="email">ایمیل</label>
+        <input id="email" type="email" autocomplete="username" required dir="ltr">
+        <label for="pw">رمز</label>
+        <input id="pw" type="password" autocomplete="current-password" required dir="ltr">
+        <p class="err" id="loginErr"></p>
+        <button class="btn primary" style="width:100%;margin-top:6px;min-height:50px">ورود</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<main id="appView" class="wrap" hidden>
+  <header class="top">
+    <div class="brand">
+      <div class="glyph lg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg></div>
+      <div>
+        <h1 id="title">دفتر شعبه</h1>
+        <div class="sub muted">گزارش هفته‌وار اساتید · تاریخ‌ها میلادی، به وقت پسفیک</div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center"><button class="themebtn" type="button" id="themeBtn" aria-label="تیره یا روشن"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button><button class="btn small ghost" id="logout">خروج</button></div>
+  </header>
+
+  <nav class="beam" id="beam" aria-label="انتخاب هفته"></nav>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="send" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg>ارسال و پیگیری</button>
+    <button role="tab" data-tab="reports" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h6M8 13h8M8 17h5"/></svg>گزارش‌ها</button>
+    <button role="tab" data-tab="teachers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>اساتید</button>
+    <button role="tab" data-tab="setup" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg>صنف‌ها و نصاب</button>
+  </nav>
+
+  <!-- ارسال و پیگیری -->
+  <section data-panel="send">
+    <div class="stats">
+      <div class="card stat">
+        <div class="head"><div class="glyph md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><span class="lbl">استاد گزارش داده‌اند</span></div>
+        <div class="big" id="stDone"></div>
+        <div class="bar"><i id="stBar"></i></div>
+      </div>
+      <div class="card stat">
+        <div class="head"><div class="glyph md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></div><span class="lbl">جلسه‌ی برگزارشده</span></div>
+        <div class="big" id="stSessions"></div>
+      </div>
+      <div class="card stat">
+        <div class="head"><div class="glyph md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div><span class="lbl">حاضری شاگردان</span></div>
+        <div class="dial" id="attDial">
+          <svg viewBox="0 0 200 112" aria-hidden="true">
+            <defs><linearGradient id="dg" x1="0" x2="1"><stop offset="0" stop-color="#3cc8ff"/><stop offset=".55" stop-color="var(--accent)"/><stop offset="1" stop-color="#8b5cff"/></linearGradient>
+            <filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+            <g id="ticks" stroke="var(--line)" stroke-width="2" stroke-linecap="round"></g>
+            <path d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="var(--line)" stroke-width="9" stroke-linecap="round"/>
+            <path id="dialArc" d="M20 100 A80 80 0 0 1 180 100" fill="none" stroke="url(#dg)" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" filter="url(#glow)" style="transition:stroke-dasharray .9s"/>
+            <g class="needle" id="needle"><line x1="100" y1="100" x2="100" y2="40" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="100" r="6" fill="var(--ink)"/></g>
+          </svg>
+          <div class="val" id="stAtt">—</div>
+        </div>
+      </div>
+    </div>
+    <div class="card auto" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px">
+      <div class="glyph md"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+      <div style="flex:1 1 220px">
+        <div style="font-weight:800">ارسال خودکار</div>
+        <div class="muted" style="font-size:14px" id="autoTxt"></div>
+      </div>
+      <button class="btn primary" type="button" id="autoNow">ارسال ایمیل خودکار الان</button>
+    </div>
+    <div class="rowhead">
+      <h2 class="sec-title">اساتید این هفته</h2>
+      <div id="sendNext" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <span class="muted" id="nextName" style="font-weight:700"></span>
+        <a class="btn wa" id="nextWa" target="_blank" rel="noopener">واتس‌اپ</a>
+        <a class="btn primary" id="nextMail" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;height:17px"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>ایمیل</a>
+      </div>
+    </div>
+    <p class="hint" style="margin:-4px 0 14px">هر بار بزنید، واتس‌اپ یا برنامه‌ی ایمیل با پیام و لینک آماده برای استاد بعدیِ منتظر باز می‌شود؛ فقط «ارسال» را بزنید.</p>
+    <div class="list" id="sendList"></div>
+  </section>
+
+  <!-- گزارش‌ها -->
+  <section data-panel="reports" hidden>
+    <div class="rowhead">
+      <h2 class="sec-title">گزارش‌های این هفته</h2>
+      <button class="btn primary" id="copyZone">کپی گزارش برای زون</button>
+    </div>
+    <div class="list" id="repList"></div>
+  </section>
+
+  <!-- اساتید -->
+  <section data-panel="teachers" hidden>
+    <details class="card" id="addBox">
+      <summary id="formTitle">افزودن استاد</summary>
+      <form id="tForm">
+        <input type="hidden" id="tIdF">
+        <label for="tName">نام استاد</label>
+        <input id="tName" name="name" required>
+        <label for="tPhone">شماره‌ی واتس‌اپ (با کد کشور)</label>
+        <input id="tPhone" name="phone" type="tel" placeholder="93700123456" dir="ltr">
+        <label for="tEmail">ایمیل</label>
+        <input id="tEmail" name="email" type="email" placeholder="name@example.com" dir="ltr">
+        <p class="hint">دست‌کم یکی از این دو لازم است: شماره‌ی واتس‌اپ یا ایمیل.</p>
+        <p class="hint">بدون صفر اول و بدون +، مثلاً برای افغانستان با 93 شروع شود.</p>
+        <p class="hint">صنف‌های هر استاد را در تب «صنف‌ها و نصاب» تعیین کنید.</p>
+        <p class="err" id="tErr"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn primary">ذخیره</button>
+          <button class="btn ghost" type="button" id="tCancel">انصراف</button>
+        </div>
+      </form>
+    </details>
+    <div class="list" id="tList" style="margin-top:14px"></div>
+  </section>
+
+  <!-- صنف‌ها و نصاب -->
+  <section data-panel="setup" hidden>
+    <div class="rowhead"><h2 class="sec-title" style="font-size:24px">کتاب‌ها و عنوان درس‌ها</h2><button class="btn small" id="bookNew">افزودن کتاب</button></div>
+    <form class="card" id="bForm" hidden>
+      <input type="hidden" id="bId">
+      <label for="bTitle">نام کتاب</label>
+      <input id="bTitle" required>
+      <label for="bLessons">عنوان درس‌ها — هر عنوان در یک سطر، به ترتیب</label>
+      <textarea id="bLessons" style="min-height:220px" placeholder="درس اول: …&#10;درس دوم: …&#10;درس سوم: …"></textarea>
+      <p class="hint" id="bCount"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn primary">ذخیره‌ی کتاب</button><button class="btn ghost" type="button" id="bCancel">انصراف</button></div>
+    </form>
+    <div class="list" id="bList" style="margin:12px 0 30px"></div>
+
+    <div class="rowhead"><h2 class="sec-title" style="font-size:24px">صنف‌ها</h2><button class="btn small" id="classNew">افزودن صنف</button></div>
+    <form class="card" id="cForm" hidden>
+      <input type="hidden" id="cId">
+      <label for="cName">نام صنف</label>
+      <input id="cName" required placeholder="مثلاً صنف الف، آنلاین ۱">
+      <div class="grid2">
+        <div><label for="cTeacher">استاد</label><select id="cTeacher"></select></div>
+        <div><label for="cBook">کتاب</label><select id="cBook"></select></div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px"><button class="btn primary">ذخیره‌ی صنف</button><button class="btn ghost" type="button" id="cCancel">انصراف</button></div>
+    </form>
+    <div class="list" id="cList" style="margin-top:12px"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script src="books-data.js"></script>
+<script src="app.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const branch = CFG.BRANCH_NAME || "شعبه";
+  let week = weekStart();
+  let teachers = [], books = [], classes = [], reports = [], coverage = [];
+  if (DEMO) $("demo").hidden = false;
+  $("title").textContent = "دفتر " + branch;
+  document.title = "دفتر " + branch + " — مدیریت";
+
+  const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove("show"), 2600); };
+  const baseUrl = location.origin + location.pathname.replace(/[^/]*$/, "");
+  const linkOf = t => baseUrl + "r.html?t=" + encodeURIComponent(t.token);
+  const msgOf = t => (CFG.MESSAGE || "{link}").replace(/\{name\}/g, t.name).replace(/\{week\}/g, weekLabel(week)).replace(/\{link\}/g, linkOf(t)).replace(/\{branch\}/g, branch);
+  const waOf = t => "https://wa.me/" + cleanPhone(t.phone) + "?text=" + encodeURIComponent(msgOf(t));
+  const subjOf = () => (CFG.MAIL_SUBJECT || "گزارش هفته‌وار — {week}").replace(/\{week\}/g, weekLabel(week)).replace(/\{branch\}/g, branch);
+  const mailOf = t => "mailto:" + encodeURIComponent((t.email || "").trim()) + "?subject=" + encodeURIComponent(subjOf()) + "&body=" + encodeURIComponent(msgOf(t));
+  const canSend = t => cleanPhone(t.phone) || (t.email || "").includes("@");
+  const active = () => teachers.filter(t => t.active);
+  const classesOf = t => classes.filter(c => c.teacher_id === t.id);
+  const repsOf = t => reports.filter(r => r.teacher_id === t.id);
+  const status = t => { const n = classesOf(t).length, d = repsOf(t).length; return d === 0 ? "none" : d >= n ? "done" : "part"; };
+  const sentThisWeek = t => t.last_sent_at && weekStart(new Date(t.last_sent_at)) === week;
+  // حرف اول نام (بدون «استاد»)
+  const initialOf = n => (String(n || "").replace(/^استاد\s+/, "").trim()[0] || "؟");
+  const tName = id => (teachers.find(t => t.id === id) || {}).name || "بدون استاد";
+  const bOf = id => books.find(b => b.id === id);
+  const coveredOf = cid => new Set(coverage.filter(r => r.class_id === cid).flatMap(r => r.lessons || []));
+  async function copy(text) {
+    try { await navigator.clipboard.writeText(text); toast("کپی شد"); }
+    catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); toast("کپی شد"); } catch (x) { toast("کپی نشد"); } ta.remove(); }
+  }
+  // دکمه‌های حذف دو مرحله‌ای (پنجره‌ی confirm در همه‌جا کار نمی‌کند)
+  let armed = null;
+  const confirmTwice = (b, text) => { if (armed === b) { armed = null; return true; } if (armed) armed.textContent = armed.dataset.label; armed = b; b.dataset.label = b.textContent; b.textContent = text; return false; };
+
+  // ---------- ورود ----------
+  async function boot() {
+    if (await api.session()) { $("loginView").hidden = true; $("appView").hidden = false; await refresh(); }
+    else { $("appView").hidden = true; $("loginView").hidden = false; }
+  }
+  $("loginForm").onsubmit = async e => {
+    e.preventDefault(); $("loginErr").textContent = "";
+    try { await api.login($("email").value.trim(), $("pw").value); await boot(); }
+    catch (err) { $("loginErr").textContent = "ایمیل یا رمز درست نیست."; }
+  };
+  $("logout").onclick = async () => { await api.logout(); boot(); };
+
+  // ---------- هفته و تب‌ها ----------
+  // ── خط زمان هفته‌ها با پرتو نور ──
+  function renderBeam() {
+    const cur = weekStart(), n = 10;
+    const weeks = Array.from({ length: n }, (_, i) => addDays(cur, -7 * (n - 1 - i)));
+    if (!weeks.includes(week)) weeks.unshift(week);
+    const sel = weeks.indexOf(week);
+    $("beam").innerHTML = `<div class="track" style="min-width:max(100%, ${weeks.length * 96}px)"><span class="rail"></span><span class="ray" style="inset-inline-start:0;width:${(sel + 0.5) / weeks.length * 100}%"></span>` +
+      weeks.map(w => `<button type="button" data-w="${w}" aria-pressed="${w === week}" class="${w < week ? "done" : ""}">${w === cur ? "این هفته" : fmtDate(w)}</button>`).join("") + `</div>`;
+    const b = $("beam").querySelector("[aria-pressed=true]");
+    if (b) b.scrollIntoView({ inline: "center", block: "nearest" });
+  }
+  $("beam").addEventListener("click", e => { const b = e.target.closest("[data-w]"); if (b) { week = b.dataset.w; refresh(); } });
+  // ── عقربه‌ی حاضری ──
+  function renderDial(pct) {
+    const p = pct == null ? 0 : Math.max(0, Math.min(100, pct));
+    $("dialArc").setAttribute("stroke-dasharray", `${p} 100`);
+    $("needle").style.transform = `rotate(${-90 + p * 1.8}deg)`;
+    $("stAtt").textContent = pct == null ? "—" : faNum(Math.round(pct)) + "٪";
+  }
+  $("ticks").innerHTML = Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1 - i / 10), r1 = 92, r2 = i % 5 ? 86 : 82; return `<line x1="${100 + r1 * Math.cos(a)}" y1="${100 - r1 * Math.sin(a)}" x2="${100 + r2 * Math.cos(a)}" y2="${100 - r2 * Math.sin(a)}"/>`; }).join("");
+  document.querySelectorAll("[role=tab]").forEach(b => b.onclick = () => {
+    document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x === b));
+    document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== b.dataset.tab);
+  });
+
+  async function refresh() {
+    renderBeam();
+    try {
+      [teachers, books, classes, reports, coverage] = await Promise.all([
+        api.teachersT.list(), api.booksT.list(), api.classesT.list(), api.reports(week), api.coverage()]);
+    } catch (e) { toast("اتصال برقرار نشد"); return; }
+    renderSend(); renderReports(); renderTeachers(); renderSetup();
+  }
+
+  // ---------- ارسال و پیگیری ----------
+  function renderSend() {
+    const list = active();
+    const done = list.filter(t => status(t) === "done");
+    const sessions = reports.reduce((s, r) => s + (r.sessions || 0), 0);
+    const abs = reports.reduce((s, r) => s + (r.absent_count || 0), 0);
+    const slots = reports.reduce((s, r) => s + (r.total_students || 0) * Math.max(1, r.sessions || 0), 0);
+    $("stDone").textContent = faNum(done.length) + " از " + faNum(list.length);
+    $("stBar").style.width = (list.length ? done.length / list.length * 100 : 0) + "%";
+    $("stSessions").textContent = faNum(sessions); $("stSessions").dataset.text = faNum(sessions);
+    renderDial(slots ? (1 - abs / slots) * 100 : null);
+
+    const pending = list.filter(t => status(t) !== "done");
+    const next = pending.find(t => !sentThisWeek(t) && canSend(t)) || pending.find(canSend);
+    $("sendNext").hidden = !next;
+    if (next) {
+      $("nextName").textContent = "ارسال به " + next.name + ":";
+      $("nextWa").hidden = !cleanPhone(next.phone); $("nextWa").href = cleanPhone(next.phone) ? waOf(next) : "#"; $("nextWa").dataset.id = next.id;
+      $("nextMail").hidden = !(next.email || "").includes("@"); $("nextMail").href = (next.email || "").includes("@") ? mailOf(next) : "#"; $("nextMail").dataset.id = next.id;
+    }
+
+    if (!list.length) { $("sendList").innerHTML = `<div class="card empty">هنوز استادی اضافه نشده. از تب «اساتید» شروع کنید.</div>`; return; }
+    $("sendList").innerHTML = [...pending, ...done].map(t => {
+      const st = status(t), rs = repsOf(t), cs = classesOf(t);
+      const last = rs.map(r => r.submitted_at).sort().pop();
+      const chip = st === "done" ? `<span class="chip ok">گزارش داد · ${esc(fmtTime(last))}</span>`
+        : st === "part" ? `<span class="chip wait">ناقص: ${faNum(rs.length)} از ${faNum(cs.length)} صنف</span>`
+        : sentThisWeek(t) ? `<span class="chip sent">لینک فرستاده شد · ${esc(fmtTime(t.last_sent_at))}</span>`
+        : `<span class="chip wait">منتظر</span>`;
+      return `<div class="card trow">
+        <div class="glyph av">${esc(initialOf(t.name))}</div>
+        <div><div class="name">${esc(t.name)}</div><div class="meta">${esc(cs.map(c => c.name).join("، ") || "صنفی تعیین نشده")}</div><div style="margin-top:6px">${chip}</div></div>
+        <div class="btns">
+          ${cleanPhone(t.phone) ? `<a class="btn wa small" href="${esc(waOf(t))}" target="_blank" rel="noopener" data-sent="${esc(t.id)}">واتس‌اپ</a>` : ""}
+          ${(t.email || "").includes("@") ? `<a class="btn primary small" href="${esc(mailOf(t))}" target="_blank" rel="noopener" data-sent="${esc(t.id)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:17px;height:17px"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>ایمیل</a>` : ""}
+          <button class="btn small" data-copy="${esc(t.id)}">کپی لینک</button>
+        </div>
+      </div>`;
+    }).join("");
+  }
+  async function onSent(id) { try { await api.markSent(id); } catch (e) {} setTimeout(refresh, 600); }
+  // ── ارسال خودکار (Brevo) ──
+  $("autoTxt").textContent = (CFG.AUTO_SEND_TEXT || "هر پنج‌شنبه ساعت ۹ صبح به وقت پسفیک") + "، لینک گزارش برای اساتیدی که هنوز گزارش نداده‌اند، با ایمیل خودکار فرستاده می‌شود. واتس‌اپ فعلاً با دکمه‌ی یک‌کلیکی است.";
+  $("autoNow").onclick = async () => {
+    const b = $("autoNow"); b.disabled = true; b.textContent = "در حال ارسال…";
+    try {
+      const r = await api.autoSend();
+      if (r.error) toast("ارسال نشد: " + r.error);
+      else toast(r.pending ? `فرستاده شد: ${faNum(r.email)} ایمیل` + (r.errors && r.errors.length ? ` · ${faNum(r.errors.length)} خطا` : "") : "همه گزارش داده‌اند یا این هفته لینک گرفته‌اند");
+      if (r.errors && r.errors.length) console.warn(r.errors);
+      refresh();
+    } catch (e) { toast("ارسال نشد. تابع weekly-links را بررسی کنید."); }
+    b.disabled = false; b.textContent = "ارسال ایمیل خودکار الان";
+  };
+  ["nextWa", "nextMail"].forEach(id => $(id).addEventListener("click", e => onSent(e.currentTarget.dataset.id)));
+  $("sendList").addEventListener("click", e => {
+    const a = e.target.closest("[data-sent]"); if (a) onSent(a.dataset.sent);
+    const c = e.target.closest("[data-copy]"); if (c) copy(linkOf(teachers.find(x => x.id === c.dataset.copy)));
+  });
+
+  // ---------- گزارش‌ها ----------
+  const sortedReports = () => [...reports].sort((a, b) => tName(a.teacher_id).localeCompare(tName(b.teacher_id), "fa") || a.class_name.localeCompare(b.class_name, "fa"));
+  function progressOf(cid) {
+    const c = classes.find(x => x.id === cid), b = c && bOf(c.book_id);
+    if (!b || !b.lessons.length) return null;
+    const cov = coveredOf(cid); const n = b.lessons.filter(l => cov.has(l)).length;
+    return { n, total: b.lessons.length, pct: Math.round(n / b.lessons.length * 100) };
+  }
+  function renderReports() {
+    if (!reports.length) { $("repList").innerHTML = `<div class="card empty">برای این هفته هنوز گزارشی ثبت نشده.</div>`; return; }
+    $("repList").innerHTML = sortedReports().map(r => {
+      const pr = progressOf(r.class_id);
+      return `<article class="card rep">
+        <div class="rowhead" style="margin:0"><h3>${esc(tName(r.teacher_id))} · ${esc(r.class_name)}</h3><span class="muted" style="font-size:13px">${esc(fmtTime(r.submitted_at))}</span></div>
+        <dl>
+          <dt>جلسات</dt><dd>${faNum(r.sessions)}</dd>
+          <dt>درس‌ها</dt><dd>${(r.lessons || []).length ? `<div class="lchips">${r.lessons.map(l => `<span>${esc(l)}</span>`).join("")}</div>` : "—"}${r.topics ? `<div>${esc(r.topics)}</div>` : ""}</dd>
+          <dt>شاگردان</dt><dd>${faNum(r.total_students)} نفر · غایب: ${faNum(r.absent_count)}${r.absent_names ? " (" + esc(r.absent_names) + ")" : ""}</dd>
+          ${pr ? `<dt>پیشرفت نصاب</dt><dd>${faNum(pr.n)} از ${faNum(pr.total)} درس (${faNum(pr.pct)}٪)<div class="bar"><i style="width:${pr.pct}%"></i></div></dd>` : ""}
+        </dl>
+        ${r.notes ? `<div class="flag">یادداشت استاد: ${esc(r.notes)}</div>` : ""}
+      </article>`;
+    }).join("");
+  }
+  $("copyZone").onclick = () => {
+    const list = active();
+    const done = list.filter(t => status(t) === "done");
+    const missing = list.filter(t => status(t) !== "done");
+    const sessions = reports.reduce((s, r) => s + (r.sessions || 0), 0);
+    const lines = [`گزارش هفته‌وار ${branch}`, `هفته: ${weekLabel(week)}`, "",
+      `اساتید گزارش‌داده: ${faNum(done.length)} از ${faNum(list.length)}`, `مجموع جلسات: ${faNum(sessions)}`, `حاضری: ${$("stAtt").textContent}`, ""];
+    sortedReports().forEach(r => {
+      const pr = progressOf(r.class_id);
+      const what = [(r.lessons || []).join("، "), r.topics].filter(Boolean).join("؛ ") || "—";
+      lines.push(`• ${tName(r.teacher_id)} — ${r.class_name}: ${faNum(r.sessions)} جلسه؛ درس‌ها: ${what}؛ غایب: ${faNum(r.absent_count)}${pr ? `؛ پیشرفت: ${faNum(pr.pct)}٪` : ""}${r.notes ? "؛ یادداشت: " + r.notes : ""}`);
+    });
+    if (missing.length) lines.push("", "گزارش کامل نداده‌اند: " + missing.map(t => t.name).join("، "));
+    copy(lines.join("\n"));
+  };
+
+  // ---------- اساتید ----------
+  function renderTeachers() {
+    if (!teachers.length) { $("tList").innerHTML = `<div class="card empty">فهرست اساتید خالی است.</div>`; $("addBox").open = true; return; }
+    $("tList").innerHTML = teachers.map(t => `<div class="card trow">
+      <div class="glyph av">${esc(initialOf(t.name))}</div>
+      <div><div class="name">${esc(t.name)} ${t.active ? "" : `<span class="chip wait">غیرفعال</span>`}</div>
+        <div class="meta" dir="ltr" style="text-align:right">${esc([t.phone, t.email].filter(Boolean).join("  ·  "))}</div>
+        <div class="meta">${esc(classesOf(t).map(c => c.name).join("، ") || "صنفی تعیین نشده")}</div></div>
+      <div class="btns">
+        <button class="btn small" data-edit="${esc(t.id)}">ویرایش</button>
+        <button class="btn small" data-regen="${esc(t.id)}">لینک تازه</button>
+        <button class="btn small" data-toggle="${esc(t.id)}">${t.active ? "غیرفعال" : "فعال"}</button>
+        <button class="btn small danger" data-del="${esc(t.id)}">حذف</button>
+      </div>
+    </div>`).join("");
+  }
+  const tf = $("tForm");
+  function resetForm() { tf.reset(); $("tIdF").value = ""; $("formTitle").textContent = "افزودن استاد"; $("tErr").textContent = ""; }
+  $("tCancel").onclick = () => { resetForm(); $("addBox").open = false; };
+  tf.onsubmit = async e => {
+    e.preventDefault();
+    const phone = cleanPhone($("tPhone").value);
+    const email = $("tEmail").value.trim();
+    if (!phone && !email) { $("tErr").textContent = "شماره‌ی واتس‌اپ یا ایمیل را بنویسید."; return; }
+    if (phone.startsWith("0")) { $("tErr").textContent = "شماره را با کد کشور و بدون صفر اول بنویسید."; return; }
+    const row = { name: $("tName").value.trim(), phone, email };
+    if ($("tIdF").value) row.id = $("tIdF").value;
+    try { await api.teachersT.save(row); toast("ذخیره شد"); resetForm(); $("addBox").open = false; refresh(); }
+    catch (err) { $("tErr").textContent = "ذخیره نشد: " + (err.message || ""); }
+  };
+  $("tList").addEventListener("click", async e => {
+    const b = e.target.closest("button"); if (!b) return;
+    const id = b.dataset.edit || b.dataset.regen || b.dataset.toggle || b.dataset.del;
+    const t = teachers.find(x => x.id === id); if (!t) return;
+    if (b.dataset.edit) {
+      $("tIdF").value = t.id; $("tName").value = t.name; $("tPhone").value = t.phone || ""; $("tEmail").value = t.email || "";
+      $("formTitle").textContent = "ویرایش " + t.name; $("addBox").open = true; $("addBox").scrollIntoView({ behavior: "smooth" });
+    } else if (b.dataset.regen) {
+      if (!confirmTwice(b, "مطمئنید؟ لینک قبلی باطل می‌شود")) return;
+      await api.teachersT.save({ id, token: newToken() }); toast("لینک تازه ساخته شد"); refresh();
+    } else if (b.dataset.toggle) {
+      await api.teachersT.save({ id, active: !t.active }); refresh();
+    } else if (b.dataset.del) {
+      if (!confirmTwice(b, "دوباره بزنید تا حذف شود")) return;
+      await api.teachersT.del(id); toast("حذف شد"); refresh();
+    }
+  });
+
+  // ---------- صنف‌ها و نصاب ----------
+  const linesOf = txt => txt.split("\n").map(s => s.trim()).filter(Boolean);
+  function renderSetup() {
+    $("bList").innerHTML = books.length ? books.map(b => `<div class="card trow noav">
+      <div><div class="name">${esc(b.title)}</div><div class="meta">${faNum(b.lessons.length)} درس · ${esc(b.lessons.slice(0, 3).join("، "))}${b.lessons.length > 3 ? "، …" : ""}</div></div>
+      <div class="btns"><button class="btn small" data-bedit="${esc(b.id)}">ویرایش</button><button class="btn small danger" data-bdel="${esc(b.id)}">حذف</button></div>
+    </div>`).join("") : `<div class="card empty">هنوز کتابی اضافه نشده. اول کتاب‌ها و عنوان درس‌ها را وارد کنید.</div>`;
+
+    $("cList").innerHTML = classes.length ? classes.map(c => {
+      const b = bOf(c.book_id), pr = progressOf(c.id);
+      return `<div class="card trow noav">
+        <div><div class="name">${esc(c.name)}</div>
+          <div class="meta">${esc(tName(c.teacher_id))} · ${esc(b ? b.title : "بدون کتاب")}</div>
+          ${pr ? `<div class="meta">پیشرفت نصاب: ${faNum(pr.n)} از ${faNum(pr.total)} درس (${faNum(pr.pct)}٪)</div><div class="bar"><i style="width:${pr.pct}%"></i></div>` : ""}</div>
+        <div class="btns"><button class="btn small" data-cedit="${esc(c.id)}">ویرایش</button><button class="btn small danger" data-cdel="${esc(c.id)}">حذف</button></div>
+      </div>`;
+    }).join("") : `<div class="card empty">هنوز صنفی اضافه نشده.</div>`;
+
+    $("cTeacher").innerHTML = `<option value="">— انتخاب استاد —</option>` + teachers.map(t => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
+    $("cBook").innerHTML = `<option value="">— بدون کتاب —</option>` + books.map(b => `<option value="${esc(b.id)}">${esc(b.title)}</option>`).join("");
+  }
+  const showForm = (f, on) => { $(f).hidden = !on; if (on) $(f).scrollIntoView({ behavior: "smooth", block: "nearest" }); };
+  const countLessons = () => { $("bCount").textContent = faNum(linesOf($("bLessons").value).length) + " درس"; };
+  $("bLessons").addEventListener("input", countLessons);
+  $("bookNew").onclick = () => { $("bForm").reset(); $("bId").value = ""; countLessons(); showForm("bForm", true); $("bTitle").focus(); };
+  $("bCancel").onclick = () => showForm("bForm", false);
+  $("bForm").onsubmit = async e => {
+    e.preventDefault();
+    const row = { title: $("bTitle").value.trim(), lessons: uniqTitles(linesOf($("bLessons").value)) };
+    if ($("bId").value) row.id = $("bId").value;
+    try { await api.booksT.save(row); toast("کتاب ذخیره شد"); showForm("bForm", false); refresh(); } catch (err) { toast("ذخیره نشد"); }
+  };
+  $("bList").addEventListener("click", async e => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    const b = books.find(x => x.id === (btn.dataset.bedit || btn.dataset.bdel)); if (!b) return;
+    if (btn.dataset.bedit) { $("bId").value = b.id; $("bTitle").value = b.title; $("bLessons").value = b.lessons.join("\n"); countLessons(); showForm("bForm", true); }
+    else { if (!confirmTwice(btn, "دوباره بزنید تا حذف شود")) return; await api.booksT.del(b.id); toast("حذف شد"); refresh(); }
+  });
+  $("classNew").onclick = () => { $("cForm").reset(); $("cId").value = ""; showForm("cForm", true); $("cName").focus(); };
+  $("cCancel").onclick = () => showForm("cForm", false);
+  $("cForm").onsubmit = async e => {
+    e.preventDefault();
+    const row = { name: $("cName").value.trim(), teacher_id: $("cTeacher").value || null, book_id: $("cBook").value || null };
+    if ($("cId").value) row.id = $("cId").value;
+    try { await api.classesT.save(row); toast("صنف ذخیره شد"); showForm("cForm", false); refresh(); } catch (err) { toast("ذخیره نشد"); }
+  };
+  $("cList").addEventListener("click", async e => {
+    const btn = e.target.closest("button"); if (!btn) return;
+    const c = classes.find(x => x.id === (btn.dataset.cedit || btn.dataset.cdel)); if (!c) return;
+    if (btn.dataset.cedit) { $("cId").value = c.id; $("cName").value = c.name; $("cTeacher").value = c.teacher_id || ""; $("cBook").value = c.book_id || ""; showForm("cForm", true); }
+    else { if (!confirmTwice(btn, "گزارش‌هایش هم حذف می‌شود — دوباره بزنید")) return; await api.classesT.del(c.id); toast("حذف شد"); refresh(); }
+  });
+
+  document.getElementById("themeBtn").onclick = () => { const r = document.documentElement; r.dataset.theme = r.dataset.theme === "dark" ? "light" : "dark"; try { localStorage.setItem("daftar-theme", r.dataset.theme); } catch (e) {} };
+  boot();
+}
+</script>
+</body>
+</html>
