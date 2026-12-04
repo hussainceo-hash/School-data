@@ -1,0 +1,36 @@
+import { StrictMode, useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './theme.css';
+import './app.css';
+import { initialHash } from './supabase.js';
+import { Dust, UIProvider } from './ui.jsx';
+import Teacher from './Teacher.jsx';
+import AdminApp from './admin/AdminApp.jsx';
+
+function readRoute() {
+  const h = window.location.hash;
+  const m = h.match(/^#t=([A-Za-z0-9_-]{32,128})$/);
+  if (m) return { kind: 'teacher', token: m[1] };
+  return { kind: 'admin', explicit: h.startsWith('#admin') };
+}
+
+function Root() {
+  const [route, setRoute] = useState(readRoute);
+  useEffect(() => {
+    const on = () => setRoute(readRoute());
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  // An invite or password-reset link from Supabase: let the admin choose a password.
+  const authLink = /type=(invite|recovery)/.test(initialHash) ? initialHash.match(/type=(invite|recovery)/)[1] : null;
+  return (
+    <UIProvider>
+      <Dust />
+      {route.kind === 'teacher'
+        ? <Teacher token={route.token} />
+        : <AdminApp showLogin={route.explicit || !!authLink} authLink={authLink} />}
+    </UIProvider>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<StrictMode><Root /></StrictMode>);

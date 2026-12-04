@@ -1,20 +1,15 @@
 {
-  "name": "سامانه مدیریت آموزش",
-  "short_name": "آموزش",
-"start_url": "/School-data/"
+  "name": "مرکز آموزشی — پرسش‌نامهٔ استادان",
+  "short_name": "مرکز آموزشی",
+  "start_url": "./#admin",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#4b35d8",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#f6ecdd",
+  "theme_color": "#c45612",
   "icons": [
-    {
-      "src": "/School-data/icon/icon-192.jpg"
-      "sizes": "192x192",
-      "type": "image/jpg"
-    },
-    {
-      "src": "/School-data/icon/icon-512.jpg"
-      "sizes": "512x512",
-      "type": "image/jpg"
-    }
+    { "src": "icon/icon-192.jpg", "sizes": "192x192", "type": "image/jpeg" },
+    { "src": "icon/icon-512.jpg", "sizes": "512x512", "type": "image/jpeg" }
   ]
 }
