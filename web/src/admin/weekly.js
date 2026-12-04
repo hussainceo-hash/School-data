@@ -32,6 +32,13 @@ export function useWeeklyData(weeks = 26) {
     }
   }, [weeks]);
   useEffect(() => { load(); }, [load]);
+  // fresh data whenever the admin comes back to this tab/window
+  useEffect(() => {
+    const onVis = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('focus', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
+  }, [load]);
   return { w, err, reload: load };
 }
 
