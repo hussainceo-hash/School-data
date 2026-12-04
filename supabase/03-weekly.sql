@@ -182,6 +182,7 @@ create or replace function public.w_today()
 returns date language sql stable security definer set search_path = public as $$
   select (now() at time zone (select tz from public.w_settings where id = 1))::date
 $$;
+revoke all on function public.w_today() from public, anon;
 grant execute on function public.w_today() to authenticated;
 
 -- کار ساعتی: چه لینک‌هایی باید فرستاده شوند و به چه کسانی یادآوری شود.
