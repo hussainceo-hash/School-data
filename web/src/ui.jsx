@@ -102,6 +102,26 @@ export function Donut({ parts, total, label, size = '100%', thick = 5 }) {
 
 export const PALETTE = ['var(--sec-m)', 'var(--on)', 'var(--sec-f)', 'var(--sec-k)', 'var(--sec-x)', 'var(--ember)', 'var(--sec-u)', 'var(--gold)'];
 
+/* ---------- close the page after a form is done ---------- */
+// Browsers only let a page close itself in some cases (e.g. opened from an email link).
+// If it stays open, say plainly that the work is saved and the tab can be closed.
+export function CloseButton({ className = 'btn primary big' }) {
+  const [tried, setTried] = useState(false);
+  const close = () => {
+    try { window.close(); } catch { /* not allowed */ }
+    setTimeout(() => setTried(true), 300);
+  };
+  if (tried) {
+    return (
+      <div className="closehint" role="status">
+        <Icon name="check" sw={2.6} />
+        <span>کار شما تمام و ذخیره شده است. اکنون این صفحه را ببندید یا به واتس‌اپ / ایمیل برگردید.</span>
+      </div>
+    );
+  }
+  return <button type="button" className={className} style={{ alignSelf: 'center' }} onClick={close}><Icon name="x" sw={2.4} />بستن صفحه</button>;
+}
+
 /* ---------- sheets, confirm, toast ---------- */
 export function Sheet({ children, onClose, wide, label }) {
   useEffect(() => {

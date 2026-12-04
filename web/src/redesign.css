@@ -88,3 +88,7 @@ a{color:var(--gold)}
 .wpick{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--gold) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));border-radius:14px;padding:8px 12px;font-weight:700}
 
 @media (prefers-reduced-motion: reduce){#blob,.brand .logo::after,.bigicon::after{animation:none}}
+
+/* ── "close the page" after a form ── */
+.closehint{display:flex;align-items:center;gap:10px;justify-content:center;text-align:right;background:color-mix(in srgb,var(--ok) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));color:var(--fg);border-radius:14px;padding:12px 16px;font-weight:700;line-height:1.7}
+.closehint svg{width:22px;height:22px;flex:none;color:var(--ok)}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sb } from './supabase.js';
-import { Icon, fa, fdate } from './ui.jsx';
+import { CloseButton, Icon, fa, fdate } from './ui.jsx';
 import { Denied } from './Denied.jsx';
 
 // A teacher's page. The only thing it can do is call two database functions
@@ -40,7 +40,10 @@ export default function Teacher({ token }) {
           <div className="bigicon"><Icon name="heart" /></div>
           <h1 className="glowtxt">سپاس‌گزاریم</h1>
           <p className="muted" style={{ margin: 0 }}>پاسخ شما ثبت شد. تا وقتی این دور باز است، می‌توانید با همان لینک ایمیل پاسخ خود را تغییر دهید.</p>
-          <button className="btn ghost" style={{ alignSelf: 'center' }} onClick={() => setDone(false)}>ویرایش پاسخ</button>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <CloseButton />
+            <button className="btn ghost" onClick={() => setDone(false)}>ویرایش پاسخ</button>
+          </div>
         </div>
       </div>
     );

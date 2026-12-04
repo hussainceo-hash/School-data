@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from './supabase.js';
-import { ATT, Icon, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
+import { ATT, CloseButton, Icon, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
 import { Denied } from './Denied.jsx';
 import LessonPicker from './LessonPicker.jsx';
 
@@ -59,10 +59,13 @@ export default function WeeklyForm({ token }) {
             {done.late && ' (بعد از مهلت ثبت شد.)'}
           </p>
           <p className="muted small" style={{ margin: 0 }}>تا چند روز می‌توانید با همین لینک آن را ویرایش کنید.</p>
-          <button className="btn ghost" style={{ alignSelf: 'center' }} onClick={() => setDone(null)}>ویرایش</button>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <CloseButton />
+            <button className="btn ghost" onClick={() => setDone(null)}>ویرایش</button>
+          </div>
           <div className="qblock" style={{ textAlign: 'center', alignItems: 'center' }}>
             <h3>آیا صنف جدیدی شروع کرده‌اید؟</h3>
-            <button className="btn primary" onClick={() => { location.hash = '#r=' + token; window.scrollTo({ top: 0 }); }}><Icon name="plus" />بلی، ثبت صنف جدید</button>
+            <button className="btn" onClick={() => { location.hash = '#r=' + token; window.scrollTo({ top: 0 }); }}><Icon name="plus" />بلی، ثبت صنف جدید</button>
           </div>
         </div>
       </div>

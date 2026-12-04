@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sb } from './supabase.js';
-import { DAYS, Icon, LEVELS, MODE, fa } from './ui.jsx';
+import { CloseButton, DAYS, Icon, LEVELS, MODE, fa } from './ui.jsx';
 import { Denied } from './Denied.jsx';
 
 // A teacher registers a new class with its students. It waits for an admin's approval.
@@ -37,9 +37,12 @@ export default function RegisterForm({ token }) {
           <p className="muted" style={{ margin: 0 }}>
             صنف «{done.name}» با {fa(done.students)} شاگرد ثبت شد. بعد از تأیید مدیر، روزهای صنف لینک ارزیابی برایتان ایمیل می‌شود.
           </p>
-          <button className="btn primary" style={{ alignSelf: 'center' }} onClick={() => { setDone(null); setV(blank()); load(); window.scrollTo({ top: 0 }); }}>
-            <Icon name="plus" />ثبت صنف دیگر
-          </button>
+          <div className="row" style={{ justifyContent: 'center' }}>
+            <CloseButton />
+            <button className="btn ghost" onClick={() => { setDone(null); setV(blank()); load(); window.scrollTo({ top: 0 }); }}>
+              <Icon name="plus" />ثبت صنف دیگر
+            </button>
+          </div>
         </div>
       </div>
     );
