@@ -19,7 +19,11 @@ export async function callAdmin(body) {
 }
 
 // Shows exactly who gets an email and what it looks like; sends only after "confirm".
-export default function SendSheet({ c, teacherIds, onClose }) {
+// Questionnaire: pass teacherIds. Weekly: pass preview/send request bodies (+ onSent, note).
+export default function SendSheet({ c, teacherIds, preview, send: sendReq, note, onSent, onConfirm, confirmLabel, onClose }) {
+  const pvBody = preview || { action: 'preview_invites', round_id: c.roundId, teacher_ids: teacherIds };
+  const sendBody = sendReq || { action: 'send_invites', round_id: c.roundId, teacher_ids: teacherIds };
+  const pvKey = JSON.stringify(pvBody);
   const { notify } = useUI();
   const [pv, setPv] = useState(null);
   const [err, setErr] = useState(null);
@@ -27,26 +31,30 @@ export default function SendSheet({ c, teacherIds, onClose }) {
   const [results, setResults] = useState(null);
 
   useEffect(() => {
-    callAdmin({ action: 'preview_invites', round_id: c.roundId, teacher_ids: teacherIds })
+    callAdmin(JSON.parse(pvKey))
       .then(setPv)
       .catch((e) => setErr(e.message));
-  }, [c.roundId, teacherIds]);
+  }, [pvKey]);
 
   async function send() {
     setBusy(true); setErr(null);
+    if (onConfirm) {
+      try { await onConfirm(); onClose(); } catch (e) { setErr(e.message); setBusy(false); }
+      return;
+    }
     try {
-      const r = await callAdmin({ action: 'send_invites', round_id: c.roundId, teacher_ids: teacherIds });
+      const r = await callAdmin(sendBody);
       setResults(r.results);
       const ok = r.results.filter((x) => x.ok).length;
       notify(`${fa(ok)} ایمیل فرستاده شد`);
-      c.reload();
+      if (onSent) onSent(); else c.reload();
     } catch (e) {
       setErr(e.message);
     }
     setBusy(false);
   }
 
-  const name = (id) => c.teachers.find((t) => t.id === id)?.full_name ?? id;
+  const name = (id) => pv?.recipients.find((r) => r.id === id)?.full_name ?? c.teachers.find((t) => t.id === id)?.full_name ?? id;
 
   return (
     <Sheet onClose={busy ? undefined : onClose} wide label="پیش‌نمایش ایمیل">
@@ -59,19 +67,21 @@ export default function SendSheet({ c, teacherIds, onClose }) {
           <div className="dgrid">
             <div className="dbox"><span className="k">فرستنده</span><span className="val ltr" style={{ fontSize: 14 }}>{pv.sender.name} &lt;{pv.sender.email || '—'}&gt;</span></div>
             <div className="dbox"><span className="k">موضوع</span><span className="val" style={{ fontSize: 15 }}>{pv.subject}</span></div>
-            <div className="dbox wide">
-              <span className="k">گیرندگان ({fa(pv.recipients.length)} نفر) — هر نفر لینک شخصی و تازهٔ خودش را می‌گیرد؛ لینک قبلی او از کار می‌افتد.</span>
+            {(!onConfirm || pv.recipients.length > 0) && <div className="dbox wide">
+              <span className="k">گیرندگان ({fa(pv.recipients.length)}) — {note || 'هر نفر لینک شخصی و تازهٔ خودش را می‌گیرد؛ لینک قبلی او از کار می‌افتد.'}</span>
               <div className="reclist">
-                {pv.recipients.map((r) => <span key={r.id}>{r.full_name} <span className="ltr muted">{r.email}</span></span>)}
+                {pv.recipients.map((r) => <span key={r.id}>{r.full_name}{r.detail ? ` · ${r.detail}` : ''} <span className="ltr muted">{r.email}</span></span>)}
               </div>
-            </div>
+              {pv.skipped > 0 && <span className="small" style={{ color: 'var(--warn)' }}>{fa(pv.skipped)} مورد کنار گذاشته شد (صنف یا استاد غیرفعال / بدون استاد).</span>}
+            </div>}
+            {onConfirm && note && !pv.recipients.length && <div className="dbox wide"><span className="k">{note}</span></div>}
           </div>
           <iframe className="preview-frame" title="نمونهٔ ایمیل" sandbox="" srcDoc={pv.html} />
           {!pv.ready && <p className="err">کلید Brevo یا ایمیل فرستنده در Secrets تنظیم نشده؛ ارسال ممکن نیست.</p>}
           <div className="actions">
             <button className="btn ghost" onClick={onClose} disabled={busy}>انصراف</button>
-            <button className="btn primary" onClick={send} disabled={busy || !pv.ready}>
-              <Icon name="send" />{busy ? 'در حال ارسال…' : `تأیید و ارسال به ${fa(pv.recipients.length)} نفر`}
+            <button className="btn primary" onClick={send} disabled={busy || !pv.ready || (!onConfirm && !pv.recipients.length)}>
+              <Icon name="send" />{busy ? 'در حال انجام…' : confirmLabel || `تأیید و ارسال ${fa(pv.recipients.length)} ایمیل`}
             </button>
           </div>
         </>

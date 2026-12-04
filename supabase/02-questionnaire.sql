@@ -133,7 +133,6 @@ begin
   foreach t in array array['q_teachers', 'q_rounds', 'q_questions', 'q_invitations', 'q_answers']
   loop
     execute format('alter table public.%I enable row level security', t);
-    execute format('alter table public.%I force row level security', t);
     execute format('revoke all on public.%I from anon', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
     execute format('drop policy if exists %I on public.%I', t || '_admin', t);

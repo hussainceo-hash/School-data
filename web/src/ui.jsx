@@ -207,3 +207,71 @@ export const KIND = {
   number: 'عدد',
   text: 'متن کوتاه',
 };
+
+/* ---------- weekly evaluation vocabulary ---------- */
+export const LEVELS = [
+  null,
+  { n: 1, short: 'ضعیف', label: 'ضعیف / تنبل', color: 'var(--danger)' },
+  { n: 2, short: 'متوسط', label: 'متوسط', color: 'var(--sec-u)' },
+  { n: 3, short: 'علاقه‌مند', label: 'علاقه‌مند ولی هنوز توانا نیست', color: 'var(--sec-x)' },
+  { n: 4, short: 'توانا', label: 'توانا', color: 'var(--ok)' },
+  { n: 5, short: 'مربی', label: 'مربی (شاگردان خودش را درس می‌دهد)', color: 'var(--ember)' },
+];
+export function LevelPill({ n, short = true }) {
+  if (!n) return <span className="pill" style={{ '--pc': 'var(--muted)' }}>نامعلوم</span>;
+  const l = LEVELS[n];
+  return <span className="pill" style={{ '--pc': l.color }}>{fa(n)} · {short ? l.short : l.label}</span>;
+}
+export const ATT = {
+  in_person: { label: 'حضوری', color: 'var(--ok)' },
+  online: { label: 'آنلاین', color: 'var(--on)' },
+  absent: { label: 'غایب', color: 'var(--danger)' },
+};
+export const MODE = { in_person: 'حضوری', online: 'آنلاین' };
+export const DAYS = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه'];
+
+/* ---------- plain dates (YYYY-MM-DD), weeks start on Sunday ---------- */
+const D0 = (s) => new Date(s + 'T12:00:00Z');
+export const iso = (d) => d.toISOString().slice(0, 10);
+export const addDays = (s, n) => { const d = D0(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+export const weekStartOf = (s) => addDays(s, -D0(s).getUTCDay());
+export const dowOf = (s) => D0(s).getUTCDay();
+export const dayLabel = (s) => `${DAYS[dowOf(s)]} ${D0(s).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long' })}`;
+export const weekLabel = (ws) => {
+  const a = D0(ws).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long' });
+  const b = D0(addDays(ws, 6)).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+  return `${a} تا ${b}`;
+};
+
+/* ---------- read past Supabase's 1000-row page size ---------- */
+export async function selectAll(build) {
+  const out = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await build().range(from, from + 999);
+    if (error) throw error;
+    out.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return out;
+}
+
+/* ---------- small line chart for a student's level over weeks ---------- */
+export function Spark({ points, w = 120, h = 30 }) {
+  // points: [{x: index, y: 1..5 | null}]
+  const pts = points.filter((p) => p.y != null);
+  if (pts.length === 0) return <span className="muted small">—</span>;
+  const n = Math.max(1, points.length - 1);
+  const X = (i) => 4 + ((w - 8) * i) / n;
+  const Y = (v) => h - 4 - ((h - 8) * (v - 1)) / 4;
+  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join(' ');
+  const last = pts[pts.length - 1];
+  const prev = pts[pts.length - 2];
+  const col = !prev ? 'var(--gold)' : last.y > prev.y ? 'var(--ok)' : last.y < prev.y ? 'var(--danger)' : 'var(--gold)';
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ direction: 'ltr', overflow: 'visible' }} aria-hidden="true">
+      {[1, 3, 5].map((v) => <line key={v} x1="0" x2={w} y1={Y(v)} y2={Y(v)} stroke="var(--line)" strokeDasharray="2 3" />)}
+      <path d={d} fill="none" stroke={col} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p) => <circle key={p.x} cx={X(p.x)} cy={Y(p.y)} r="2.4" fill={LEVELS[p.y].color} />)}
+    </svg>
+  );
+}

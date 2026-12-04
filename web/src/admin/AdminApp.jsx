@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { sb } from '../supabase.js';
-import { Icon, initial } from '../ui.jsx';
+import { Icon, initial, selectAll } from '../ui.jsx';
 import { Denied } from '../Denied.jsx';
 import { Login, SetPassword } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
@@ -9,6 +9,10 @@ import Rounds from './Rounds.jsx';
 import Report from './Report.jsx';
 import Archive from './Archive.jsx';
 import Admins from './Admins.jsx';
+import Classes from './Classes.jsx';
+import Weekly from './Weekly.jsx';
+import Progress from './Progress.jsx';
+import { useWeeklyData } from './weekly.js';
 
 export default function AdminApp({ showLogin, authLink }) {
   const [session, setSession] = useState(undefined);
@@ -56,18 +60,19 @@ function useAdminData() {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const load = useCallback(async () => {
-    const res = await Promise.all([
-      sb.from('q_teachers').select('*').order('full_name'),
-      sb.from('q_rounds').select('*').order('created_at', { ascending: false }),
-      sb.from('q_questions').select('*').order('position'),
-      sb.from('q_invitations').select('id,round_id,teacher_id,revoked_at,sent_at,opened_at,answered_at,email_error,created_at'),
-      sb.from('q_answers').select('*'),
-    ]);
-    const bad = res.find((r) => r.error);
-    if (bad) { setError(bad.error.message); return; }
-    setError(null);
-    const [teachers, rounds, questions, invitations, answers] = res.map((r) => r.data || []);
-    setD({ teachers, rounds, questions, invitations, answers });
+    try {
+      const [teachers, rounds, questions, invitations, answers] = await Promise.all([
+        selectAll(() => sb.from('q_teachers').select('*').order('full_name').order('id')),
+        selectAll(() => sb.from('q_rounds').select('*').order('created_at', { ascending: false }).order('id')),
+        selectAll(() => sb.from('q_questions').select('*').order('position').order('id')),
+        selectAll(() => sb.from('q_invitations').select('id,round_id,teacher_id,revoked_at,sent_at,opened_at,answered_at,email_error,created_at').order('id')),
+        selectAll(() => sb.from('q_answers').select('*').order('invitation_id')),
+      ]);
+      setError(null);
+      setD({ teachers, rounds, questions, invitations, answers });
+    } catch (e) {
+      setError(e.message || String(e));
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
   return { d, error, reload: load };
@@ -75,15 +80,19 @@ function useAdminData() {
 
 const TABS = [
   ['dash', 'داشبورد', 'home'],
+  ['weekly', 'ارزیابی هفته', 'clock'],
+  ['progress', 'پیشرفت شاگردان', 'up'],
+  ['classes', 'صنف‌ها', 'book'],
   ['teachers', 'استادان', 'users'],
   ['rounds', 'پرسش‌نامه‌ها', 'list'],
-  ['report', 'گزارش', 'chart'],
+  ['report', 'گزارش پرسش‌نامه', 'chart'],
   ['archive', 'آرشیو', 'archive'],
   ['admins', 'مدیران', 'shield'],
 ];
 
 function Shell({ profile, isOwner }) {
   const { d, error, reload } = useAdminData();
+  const { w, err: wErr, reload: reloadW } = useWeeklyData();
   const [tab, setTab] = useState('dash');
   const [roundId, setRoundId] = useState(null);
 
@@ -101,15 +110,15 @@ function Shell({ profile, isOwner }) {
     const invByTeacher = new Map(d.invitations.filter((i) => i.round_id === roundId).map((i) => [i.teacher_id, i]));
     const ansByInv = new Map(d.answers.map((a) => [a.invitation_id, a]));
     const questions = d.questions.filter((q) => q.round_id === roundId);
-    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go: setTab, profile, isOwner };
-  }, [d, roundId, reload, profile, isOwner]);
+    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go: setTab, profile, isOwner, w, wErr, reloadW };
+  }, [d, roundId, reload, profile, isOwner, w, wErr, reloadW]);
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="brand">
           <div className="logo">آ</div>
-          <div><b>مرکز آموزشی</b><small>پرسش‌نامهٔ استادان</small></div>
+          <div><b>مرکز آموزشی</b><small>ارزیابی صنف‌ها</small></div>
         </div>
         <nav className="tabs" aria-label="بخش‌ها">
           {TABS.map(([id, label, icon]) => (
@@ -127,6 +136,10 @@ function Shell({ profile, isOwner }) {
       {error && <div className="banner">خطا در خواندن داده‌ها: {error}. اگر جدول‌ها هنوز ساخته نشده‌اند، اسکریپت <b>02-questionnaire.sql</b> را در Supabase اجرا کنید.</div>}
       {!ctx && !error && <div className="panel"><p className="muted">در حال بارگذاری…</p></div>}
       {ctx && tab === 'dash' && <Dashboard c={ctx} />}
+      {ctx && tab === 'weekly' && <Weekly c={ctx} />}
+      {ctx && tab === 'progress' && <Progress c={ctx} />}
+      {ctx && tab === 'classes' && <Classes c={ctx} />}
+      {wErr && ['weekly', 'progress', 'classes'].includes(tab) && <div className="banner">خطا: {wErr}. اسکریپت <b>03-weekly.sql</b> را اجرا کنید.</div>}
       {ctx && tab === 'teachers' && <Teachers c={ctx} />}
       {ctx && tab === 'rounds' && <Rounds c={ctx} />}
       {ctx && tab === 'report' && <Report c={ctx} />}

@@ -114,10 +114,138 @@ async function loadRecipients(roundId: unknown, teacherIds: unknown) {
   return { round, teachers: active };
 }
 
+
+/* ===================== weekly evaluation ===================== */
+
+const DAY_FA = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه"];
+
+function dayLabel(dateStr: string) {
+  const d = new Date(dateStr + "T12:00:00Z");
+  const date = d.toLocaleDateString("fa-AF", { timeZone: "UTC", day: "numeric", month: "long" });
+  return `${DAY_FA[d.getUTCDay()]} ${date}`;
+}
+
+function weeklyLink(token: string) {
+  return APP_URL.replace(/#.*$/, "") + "#w=" + token;
+}
+
+type SessionRow = {
+  id: string;
+  session_date: string;
+  deadline: string;
+  submitted_at: string | null;
+  w_classes: {
+    id: string;
+    name: string;
+    active: boolean;
+    teacher_id: string | null;
+    q_teachers: { id: string; full_name: string; email: string; active: boolean } | null;
+  } | null;
+};
+
+function renderWeekly(className: string, teacherName: string, dateStr: string, link: string, reminder: boolean) {
+  const when = dayLabel(dateStr);
+  const subject = reminder ? `یادآوری: ارزیابی ${className} — ${when}` : `ارزیابی هفته‌وار: ${className} — ${when}`;
+  const lead = reminder
+    ? "ارزیابی این جلسه هنوز ثبت نشده و مهلت آن گذشته است. لطفاً هرچه زودتر با دکمهٔ زیر ثبتش کنید. (لینک قبلی دیگر کار نمی‌کند؛ از همین لینک تازه استفاده کنید.)"
+    : "لطفاً ارزیابی این جلسه را ثبت کنید: حاضری، سطح و علاقهٔ هر شاگرد، و چند سؤال کوتاه دربارهٔ صنف. فقط با چند لمس روی گوشی انجام می‌شود.";
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f6ecdd;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#2a190c">
+<div style="max-width:520px;margin:0 auto;background:#fffaf2;border:1px solid #e5cfae;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#a8690f,#c45612)"></div>
+  <div style="padding:26px 24px">
+    <div style="color:${reminder ? "#c23b2b" : "#a8690f"};font-weight:800;font-size:13px">${reminder ? "یادآوری" : "ارزیابی هفته‌وار"}</div>
+    <h1 style="margin:6px 0 4px;font-size:24px;line-height:1.4;color:#2a190c">${esc(className)}</h1>
+    <div style="margin:0 0 16px;color:#7a5d41">${esc(when)}</div>
+    <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
+    <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت ارزیابی</a></p>
+    <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک فقط برای همین صنف و همین جلسه است و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+  </div>
+</div></body></html>`;
+  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\nاین لینک فقط مخصوص شماست.`;
+  return { subject, html, text };
+}
+
+async function loadSessions(ids: unknown): Promise<SessionRow[]> {
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500 || !ids.every((x) => typeof x === "string" && UUID.test(x))) {
+    throw new Error("فهرست جلسه‌ها نامعتبر است");
+  }
+  const { data, error } = await admin
+    .from("w_sessions")
+    .select("id,session_date,deadline,submitted_at,w_classes(id,name,active,teacher_id,q_teachers(id,full_name,email,active))")
+    .in("id", ids as string[]);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as SessionRow[];
+}
+
+async function sendSessions(rows: SessionRow[], kind: "invite" | "reminder") {
+  const results: { id: string; ok: boolean; error?: string }[] = [];
+  for (const w of rows) {
+    const c = w.w_classes;
+    const t = c?.q_teachers;
+    if (!c?.active || !t?.active) {
+      results.push({ id: w.id, ok: false, error: "صنف یا استاد فعال نیست / استاد ندارد" });
+      continue;
+    }
+    const token = newToken();
+    const { error } = await admin
+      .from("w_sessions")
+      .update({ token_hash: await sha256hex(token), revoked_at: null, teacher_id: t.id, email_error: null })
+      .eq("id", w.id);
+    if (error) {
+      results.push({ id: w.id, ok: false, error: error.message });
+      continue;
+    }
+    const stamp = kind === "invite" ? { sent_at: new Date().toISOString() } : { reminded_at: new Date().toISOString() };
+    try {
+      await sendEmail({ email: t.email, name: t.full_name }, renderWeekly(c.name, t.full_name, w.session_date, weeklyLink(token), kind === "reminder"));
+      await admin.from("w_sessions").update(stamp).eq("id", w.id);
+      results.push({ id: w.id, ok: true });
+    } catch (err) {
+      const msg = String((err as Error).message ?? err).slice(0, 300);
+      // a reminder is tried once only
+      await admin.from("w_sessions").update(kind === "reminder" ? { ...stamp, email_error: msg } : { email_error: msg }).eq("id", w.id);
+      results.push({ id: w.id, ok: false, error: msg });
+    }
+  }
+  return results;
+}
+
+function sameSecret(a: string, b: string) {
+  if (!a || !b || a.length !== b.length) return false;
+  let r = 0;
+  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return r === 0;
+}
+
+async function cronTick() {
+  if (!BREVO_API_KEY || !SENDER_EMAIL) return { skipped: "email not configured" };
+  const { data: plan, error } = await admin.rpc("w_cron_plan");
+  if (error) throw new Error(error.message);
+  const sendIds = (plan?.send ?? []) as string[];
+  const remindIds = (plan?.remind ?? []) as string[];
+  const sent = sendIds.length ? await sendSessions(await loadSessions(sendIds), "invite") : [];
+  const reminded = remindIds.length ? await sendSessions(await loadSessions(remindIds), "reminder") : [];
+  return { auto: plan?.auto ?? false, sent: sent.length, reminded: reminded.length, failed: [...sent, ...reminded].filter((r) => !r.ok).length };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
   if (req.method !== "POST") return fail("method not allowed", 405);
   if (!APP_URL || !ALLOWED_ORIGIN) return fail("APP_URL در Secrets تنظیم نشده است", 500);
+
+  // Hourly job from the database (pg_cron). It proves itself with a secret that
+  // only the database holds; it never carries a user sign-in.
+  const cronHeader = req.headers.get("x-cron-secret");
+  if (cronHeader !== null) {
+    const { data: priv } = await admin.from("w_private").select("cron_secret").eq("id", 1).maybeSingle();
+    if (!sameSecret(cronHeader, priv?.cron_secret ?? "")) return fail("دسترسی ندارید", 403);
+    try {
+      return json(await cronTick());
+    } catch (err) {
+      return fail(String((err as Error).message ?? err), 500);
+    }
+  }
 
   // Who is calling? Check the signed-in user and their role in the database.
   const jwt = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
@@ -182,6 +310,44 @@ Deno.serve(async (req) => {
           }
         }
         return json({ results });
+      }
+
+      // ---------- weekly evaluation ----------
+      case "preview_sessions": {
+        const ids = Array.isArray(body.session_ids) ? body.session_ids : [];
+        let rows: SessionRow[] = [];
+        if (ids.length) rows = await loadSessions(ids);
+        const usable = rows.filter((w) => w.w_classes?.active && w.w_classes?.q_teachers?.active);
+        let sample;
+        if (usable.length) {
+          const w = usable[0];
+          sample = renderWeekly(w.w_classes!.name, w.w_classes!.q_teachers!.full_name, w.session_date, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder");
+        } else {
+          // sample for approving automatic sending
+          const { data: c } = await admin.from("w_classes").select("name,q_teachers(full_name)").eq("active", true).not("teacher_id", "is", null).limit(1).maybeSingle();
+          const today = new Date().toISOString().slice(0, 10);
+          // deno-lint-ignore no-explicit-any
+          sample = renderWeekly(c?.name ?? "نام صنف", (c as any)?.q_teachers?.full_name ?? "نام استاد", today, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder");
+        }
+        return json({
+          recipients: usable.map((w) => ({
+            id: w.id,
+            full_name: w.w_classes!.q_teachers!.full_name,
+            email: w.w_classes!.q_teachers!.email,
+            detail: `${w.w_classes!.name} · ${dayLabel(w.session_date)}`,
+          })),
+          skipped: rows.length - usable.length,
+          subject: sample.subject,
+          html: sample.html,
+          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
+        });
+      }
+
+      case "send_sessions": {
+        if (!BREVO_API_KEY || !SENDER_EMAIL) return fail("BREVO_API_KEY و SENDER_EMAIL در Secrets تنظیم نشده‌اند", 500);
+        const rows = await loadSessions(body.session_ids);
+        return json({ results: await sendSessions(rows, body.kind === "reminder" ? "reminder" : "invite") });
       }
 
       // ---------- owner only: deputy ----------
