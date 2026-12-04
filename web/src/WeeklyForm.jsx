@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { sb } from './supabase.js';
 import { ATT, Icon, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
 import { Denied } from './Denied.jsx';
+import LessonPicker from './LessonPicker.jsx';
 
 // Teacher's weekly evaluation for one class day. Everything is a tap;
 // values start from the student's usual attendance and current level.
@@ -184,7 +185,7 @@ export default function WeeklyForm({ token }) {
 
         <div className="qblock">
           <h3>کدام درس را خواندید؟ <span className="muted small">(اختیاری)</span></h3>
-          <input className="input" maxLength={300} value={cls.lesson} onChange={(e) => setCls((c) => ({ ...c, lesson: e.target.value }))} placeholder="مثلاً: درس هفتم" />
+          <LessonPicker value={cls.lesson} className={f.class.name} onChange={(v) => setCls((c) => ({ ...c, lesson: v }))} />
         </div>
 
         <div className="qblock">

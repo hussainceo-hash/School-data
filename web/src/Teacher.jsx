@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sb } from './supabase.js';
-import { Icon, fa } from './ui.jsx';
+import { Icon, fa, fdate } from './ui.jsx';
 import { Denied } from './Denied.jsx';
 
 // A teacher's page. The only thing it can do is call two database functions
@@ -107,7 +107,7 @@ export default function Teacher({ token }) {
           {f.intro || 'لطفاً به چند سؤال کوتاه زیر پاسخ دهید.'}
         </p>
         {f.answer && (
-          <div className="banner">پاسخ قبلی شما ثبت شده است ({new Date(f.answer.updated_at).toLocaleDateString('fa-AF')}). اگر چیزی را تغییر دهید و دوباره بفرستید، پاسخ جدید جایگزین می‌شود.</div>
+          <div className="banner">پاسخ قبلی شما ثبت شده است ({fdate(f.answer.updated_at)}). اگر چیزی را تغییر دهید و دوباره بفرستید، پاسخ جدید جایگزین می‌شود.</div>
         )}
 
         {f.questions.map((q, i) => (

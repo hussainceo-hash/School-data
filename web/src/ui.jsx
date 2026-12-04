@@ -1,12 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 
 /* ---------- formatting ---------- */
+// All dates are Gregorian (Afghan month names: جنوری، فبروری …), clock times in Pacific time.
+export const LOC = 'fa-AF-u-ca-gregory';
+export const TZ = 'America/Los_Angeles';
+// "۳ دسمبر" / "۳ دسمبر ۲۰۲۶" / "۳ دسمبر، ۱۱:۳۰" — day before month, always
+export function gdate(d, { tz = TZ, year = false, time = false } = {}) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat(LOC, { timeZone: tz, day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(d).map((x) => [x.type, x.value]));
+  return `${p.day} ${p.month}${year ? ' ' + p.year : ''}${time ? `، ${p.hour}:${p.minute}` : ''}`;
+}
 export const fa = (n) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('fa-AF'));
 export const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
 export const fdate = (d) => {
   if (!d) return '—';
   try {
-    return new Date(d).toLocaleDateString('fa-AF', { year: 'numeric', month: 'long', day: 'numeric' });
+    return gdate(new Date(d), { tz: /^\d{4}-\d{2}-\d{2}$/.test(String(d)) ? 'UTC' : TZ, year: true });
   } catch {
     return String(d).slice(0, 10);
   }
@@ -14,7 +23,7 @@ export const fdate = (d) => {
 export const fdatetime = (d) => {
   if (!d) return '—';
   try {
-    return new Date(d).toLocaleString('fa-AF', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return gdate(new Date(d), { time: true });
   } catch {
     return String(d);
   }
@@ -60,38 +69,9 @@ export function Icon({ name, size, sw = 2, ...rest }) {
   );
 }
 
-/* ---------- ember dust (from the reference page) ---------- */
+/* ---------- background: a soft iridescent ring (replaced the ember dust) ---------- */
 export function Dust() {
-  const ref = useRef(null);
-  useEffect(() => {
-    const cv = ref.current;
-    const ctx = cv?.getContext('2d');
-    if (!ctx || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let W, H, raf;
-    const dpr = Math.min(2, devicePixelRatio || 1);
-    const resize = () => { W = cv.width = innerWidth * dpr; H = cv.height = innerHeight * dpr; };
-    resize();
-    addEventListener('resize', resize);
-    const N = innerWidth < 600 ? 22 : 46;
-    const ps = Array.from({ length: N }, () => ({ x: Math.random(), y: Math.random(), r: 0.6 + Math.random() * 1.8, s: 0.00012 + Math.random() * 0.0004, w: Math.random() * 6.28, a: 0.15 + Math.random() * 0.45 }));
-    const c = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#a8690f';
-    const tick = (t) => {
-      if (!document.hidden) {
-        ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = c;
-        for (const p of ps) {
-          p.y -= p.s; p.w += 0.01;
-          if (p.y < -0.02) { p.y = 1.02; p.x = Math.random(); }
-          ctx.globalAlpha = p.a * (0.6 + 0.4 * Math.sin(t / 900 + p.w));
-          ctx.beginPath(); ctx.arc((p.x + Math.sin(p.w) * 0.01) * W, p.y * H, p.r * dpr, 0, 6.283); ctx.fill();
-        }
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', resize); };
-  }, []);
-  return <canvas id="dust" ref={ref} aria-hidden="true" />;
+  return <div id="blob" aria-hidden="true" />;
 }
 
 /* ---------- donut ---------- */
@@ -236,10 +216,10 @@ export const iso = (d) => d.toISOString().slice(0, 10);
 export const addDays = (s, n) => { const d = D0(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 export const weekStartOf = (s) => addDays(s, -D0(s).getUTCDay());
 export const dowOf = (s) => D0(s).getUTCDay();
-export const dayLabel = (s) => `${DAYS[dowOf(s)]} ${D0(s).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long' })}`;
+export const dayLabel = (s) => `${DAYS[dowOf(s)]} ${gdate(D0(s), { tz: 'UTC' })}`;
 export const weekLabel = (ws) => {
-  const a = D0(ws).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long' });
-  const b = D0(addDays(ws, 6)).toLocaleDateString('fa-AF', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+  const a = gdate(D0(ws), { tz: 'UTC' });
+  const b = gdate(D0(addDays(ws, 6)), { tz: 'UTC', year: true });
   return `${a} تا ${b}`;
 };
 

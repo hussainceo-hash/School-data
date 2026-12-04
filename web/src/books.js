@@ -1,5 +1,5 @@
-// کتاب‌ها و عنوان درس‌ها — استخراج‌شده از نسخه‌ی قبلی (فقط برای حالت نمایشی؛ در دیتابیس واقعی از schema.sql وارد می‌شود)
-window.BOOKS = [
+// The 16 books and their lesson titles (from the earlier version of the app).
+export const BOOKS = [
  {
   "title": "معارف اسلامی ۱",
   "lessons": [

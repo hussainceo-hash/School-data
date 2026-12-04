@@ -2,6 +2,7 @@ import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme.css';
 import './app.css';
+import './redesign.css';
 import { initialHash } from './supabase.js';
 import { Dust, UIProvider } from './ui.jsx';
 import Teacher from './Teacher.jsx';

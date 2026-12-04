@@ -1,0 +1,90 @@
+/* ───────────────────────────────────────────────────────────────
+   Redesign layer (loaded last). Same features, new look:
+   light ground + blue accent, black tiles with a glowing rainbow rim,
+   a soft iridescent ring in the background, bold Vazirmatn headings.
+   ─────────────────────────────────────────────────────────────── */
+
+body{background:radial-gradient(1100px 520px at 85% -12%,rgba(47,69,196,.10),transparent 62%),radial-gradient(800px 420px at 0% 30%,rgba(255,79,163,.05),transparent 70%),var(--bg);background-attachment:fixed}
+
+/* headings: the display face is now Vazirmatn, so give it weight */
+.s-title,.ptitle,.cover h1,.cover-card h1,.sheet h2,.brand b,.qnum,.qblock h3 .qn,.weeknav b,
+.kpi .v,.ringbox .big,.donut .center b,.secrow .ct,.mcard .pct,.day h4 span,.tile .tn b,.colhead span,.gap .v,
+.dhead .no,.dbox .val.big,.cover .chipbig b,.seg.levels button .n,.seg.five button,.avatar{font-weight:900;letter-spacing:-.01em}
+.ptitle{font-size:36px}
+.sheet h2{color:var(--fg);font-size:26px}
+
+/* surfaces: clean white cards, cool shadow, no warm wash */
+.slide,.panel,.cover-card{background:var(--slide);box-shadow:var(--shadow);border-color:var(--line)}
+.card,.kpi,.ringbox,.picto,.secrow,.mcard,.day,.tile,.person,.gap,.hdonut,.qblock,.qcard,.strow,.tblwrap,.emptybox{box-shadow:var(--shadow)}
+.sheet{box-shadow:0 24px 60px -20px rgba(20,24,40,.35)}
+.overlay{background:rgba(15,18,30,.42)}
+
+/* the thin bar at the top of a panel becomes a beam of light */
+.corner{background:linear-gradient(90deg,transparent,var(--gold) 60%,#3cc8ff);box-shadow:0 0 16px 2px rgba(47,69,196,.35);height:4px}
+.panel .corner{height:4px}
+
+/* ── glow-rim tile: logo, avatars, big icons, card icons ── */
+.brand .logo,.avatar,.bigicon,.mcard .ic,.who .avatar{position:relative;isolation:isolate;background:var(--tile)!important;color:#fff!important}
+.brand .logo::before,.avatar::before,.bigicon::before,.mcard .ic::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.6px;background:var(--rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;z-index:1;pointer-events:none}
+.brand .logo::after,.bigicon::after{content:"";position:absolute;inset:10%;border-radius:inherit;background:var(--rim);filter:blur(12px);opacity:.5;z-index:-1;animation:rimglow 6s ease-in-out infinite alternate}
+.brand .logo{font-weight:900;font-size:21px}
+.bigicon{border-radius:24px}
+.bigicon::after{filter:blur(20px)}
+@keyframes rimglow{from{transform:rotate(0) scale(.95);opacity:.4}to{transform:rotate(25deg) scale(1.05);opacity:.65}}
+
+/* ── iridescent ring (replaces the floating dust and the dashed orbits) ── */
+#blob{position:fixed;z-index:0;pointer-events:none;width:min(62vw,440px);aspect-ratio:1;top:-150px;left:-140px;border-radius:46% 54% 58% 42%/48% 40% 60% 52%;background:var(--rim);
+  -webkit-mask:radial-gradient(closest-side,transparent 78%,#000 80%,#000 88%,transparent 96%);mask:radial-gradient(closest-side,transparent 78%,#000 80%,#000 88%,transparent 96%);
+  filter:blur(10px) saturate(1.2);opacity:.42;animation:morph 16s ease-in-out infinite alternate}
+@keyframes morph{0%{border-radius:46% 54% 58% 42%/48% 40% 60% 52%;transform:rotate(0)}50%{border-radius:60% 40% 44% 56%/40% 58% 42% 60%;transform:rotate(40deg) scale(1.06)}100%{border-radius:40% 60% 52% 48%/58% 44% 56% 42%;transform:rotate(80deg)}}
+.cover .orb,.cover-card .orb{border:0;background:var(--rim);-webkit-mask:radial-gradient(closest-side,transparent 80%,#000 82%,#000 88%,transparent 95%);mask:radial-gradient(closest-side,transparent 80%,#000 82%,#000 88%,transparent 95%);filter:blur(6px);opacity:.55;animation:orbit 40s linear infinite}
+.cover .orb::after,.cover-card .orb::after{display:none}
+
+/* ── buttons ── */
+.btn.primary,.navbtn.primary,.daychips button.on{background:var(--gold);border-color:var(--gold);color:#fff;box-shadow:0 6px 20px -6px var(--gold)}
+.btn.primary:hover,.navbtn.primary:hover{box-shadow:0 10px 28px -6px var(--gold);border-color:var(--gold)}
+.btn,.navbtn{border-radius:14px;transition:transform .15s,box-shadow .2s,border-color .2s}
+.btn:active,.navbtn:active{transform:scale(.97)}
+.submitbar.sticky .btn{box-shadow:0 12px 30px -10px var(--gold)}
+.choice.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 8%,var(--surface))}
+.choice.on .mark{background:var(--gold)}
+.choice .mark::after{background:#fff}
+.chip.on{background:var(--gold)}
+.check input{accent-color:var(--gold)}
+
+/* ── tabs: a segmented bar; the open tab is a black tile ── */
+.tabs{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:5px;box-shadow:var(--shadow)}
+.tabs .thumb{border:0;background:none;border-radius:13px;color:var(--muted)}
+.tabs .thumb[aria-current="true"]{background:var(--tile);color:#fff;box-shadow:0 8px 22px -8px var(--gold)}
+.tabs .thumb[aria-current="true"] b{color:#7d8cff}
+.thumb[aria-current="true"]{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 10%,var(--surface))}
+
+/* ── progress bars glow ── */
+.track i{box-shadow:0 0 10px color-mix(in srgb,var(--sc,var(--gold)) 45%,transparent)}
+
+/* ── toast ── */
+.toast{background:var(--tile);color:#fff;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+
+/* ── odds and ends that carried the old warm colour ── */
+.preview-frame{background:var(--bg)}
+.tbl tr:hover td{background:color-mix(in srgb,var(--gold) 5%,transparent)}
+.kicker{color:var(--gold)}
+a{color:var(--gold)}
+
+/* ── wheel picker (iPhone timer style) ── */
+.wheel{--ih:40px;--rows:5;position:relative;height:calc(var(--ih)*var(--rows));overflow:hidden;border-radius:20px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow);outline:none;touch-action:pan-y}
+.wheel:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wheel .band{position:absolute;inset-inline:8px;top:calc(50% - var(--ih)/2);height:var(--ih);border-radius:12px;background:color-mix(in srgb,var(--gold) 9%,var(--surface));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--gold) 30%,transparent),0 0 22px -6px var(--gold);pointer-events:none}
+.wheel .sc{position:relative;height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel .sc::-webkit-scrollbar{display:none}
+.wheel .pad{height:calc(var(--ih)*(var(--rows) - 1)/2)}
+.wheel .it{height:var(--ih);scroll-snap-align:center;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 14px;font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;will-change:transform}
+.wheel .it.sel{font-weight:800}
+.wheel .it .tick{color:var(--muted);font-size:13px}
+.wsteps{display:flex;gap:8px}
+.wsteps span{flex:1;height:4px;border-radius:4px;background:var(--line)}
+.wsteps span.on{background:linear-gradient(to left,var(--gold),#3cc8ff);box-shadow:0 0 10px color-mix(in srgb,var(--gold) 50%,transparent)}
+.wpick{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:color-mix(in srgb,var(--gold) 7%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));border-radius:14px;padding:8px 12px;font-weight:700}
+
+@media (prefers-reduced-motion: reduce){#blob,.brand .logo::after,.bigicon::after{animation:none}}

@@ -1,10 +1,12 @@
-/* Visual style taken verbatim from the owner's reference page (cream + orange, Lalezar + Vazirmatn). */
+/* Design: light ground, blue accent, glow-rim tiles (owner's new design, Dec 2026). Token names kept so every screen follows. */
 :root{
-  --bg:#f6ecdd; --surface:#fffaf2; --surface-2:#f4e5cf; --slide:#fffaf3; --line:#e5cfae;
-  --fg:#2a190c; --muted:#7a5d41; --gold:#a8690f; --ember:#c45612; --glow:rgba(232,116,42,.16);
-  --sec-m:#c8651a; --sec-f:#c24766; --sec-k:#4f8f3a; --sec-x:#9a7414; --sec-u:#8d7660;
-  --on:#1f8b7a; --in:#a8690f; --warn:#b5650c; --ok:#4f8f3a; --danger:#c23b2b; --ink:#1a0d04;
-  --f-body:'Vazirmatn',Tahoma,'Segoe UI',sans-serif; --f-disp:'Lalezar','Vazirmatn',Tahoma,sans-serif;
+  --bg:#f4f5f8; --surface:#ffffff; --surface-2:#f1f2f6; --slide:#ffffff; --line:#e3e6eb;
+  --fg:#16181d; --muted:#5d6470; --gold:#2f45c4; --ember:#5468e8; --glow:rgba(47,69,196,.10);
+  --sec-m:#2f45c4; --sec-f:#c2417a; --sec-k:#1d7f48; --sec-x:#9a6400; --sec-u:#6b7280;
+  --on:#0e7c96; --in:#2f45c4; --warn:#9a6400; --ok:#1d7f48; --danger:#b42318; --ink:#0b0d14;
+  --tile:#111319; --rim:conic-gradient(from 210deg,#ff9a3c,#ff4fa3,#8b5cff,#2f45c4,#3cc8ff,#7dffb0,#ff9a3c);
+  --shadow:0 1px 2px rgba(20,24,40,.05),0 8px 28px rgba(20,24,40,.07);
+  --f-body:'Vazirmatn',Tahoma,'Segoe UI',sans-serif; --f-disp:'Vazirmatn',Tahoma,sans-serif;
   color-scheme:light;
 }
 
