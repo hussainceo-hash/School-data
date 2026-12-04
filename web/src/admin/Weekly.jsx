@@ -265,12 +265,12 @@ function SessionDetail({ a, s, onClose }) {
       <p className="muted small" style={{ margin: 0 }}>ثبت: {fdatetime(s.submitted_at)}{s.updated_at && s.updated_at !== s.submitted_at ? ` · آخرین ویرایش: ${fdatetime(s.updated_at)}` : ''}</p>
       {ans && (
         <div className="dgrid">
-          <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{fa(ans.rating)} / ۵</span></div>
+          <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{fa(ans.rating)} از ۵</span></div>
           <div className="dbox"><span className="k">درس</span><span className="val" style={{ fontSize: 15 }}>{ans.lesson || '—'}</span></div>
           <div className="dbox wide"><span className="k">مشکلات</span><span className="val" style={{ fontSize: 15 }}>{ans.problems?.length ? ans.problems.join('، ') : 'ندارد'}{ans.problem_note ? ` — ${ans.problem_note}` : ''}</span></div>
         </div>
       )}
-      <div className="tblwrap">
+      {ev.length === 0 ? <div className="emptybox">برای این روز ارزیابی شاگردی ثبت نشده؛ صنف هنگام ثبت، شاگرد فعالی نداشت.</div> : <div className="tblwrap">
         <table className="tbl">
           <thead><tr><th>شاگرد</th><th>حاضری</th><th>سطح</th><th>علاقه</th><th>یادداشت</th></tr></thead>
           <tbody>
@@ -285,7 +285,7 @@ function SessionDetail({ a, s, onClose }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </div>}
       <div className="actions"><span /><button className="btn primary" onClick={onClose}>بستن</button></div>
     </Sheet>
   );
