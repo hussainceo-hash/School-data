@@ -92,3 +92,16 @@ a{color:var(--gold)}
 /* ── "close the page" after a form ── */
 .closehint{display:flex;align-items:center;gap:10px;justify-content:center;text-align:right;background:color-mix(in srgb,var(--ok) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));color:var(--fg);border-radius:14px;padding:12px 16px;font-weight:700;line-height:1.7}
 .closehint svg{width:22px;height:22px;flex:none;color:var(--ok)}
+
+/* ── weekly form: attendance list + optional levels ── */
+.attlist{display:flex;flex-direction:column;gap:8px}
+.attrow{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr);align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px 10px;box-shadow:var(--shadow)}
+.attrow .nm{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attrow .seg{gap:4px}
+.attrow .seg button{min-height:40px;font-size:13.5px;padding:4px 2px}
+.attrow.absent{background:color-mix(in srgb,var(--danger) 5%,var(--surface))}
+.attrow.bad{border-color:var(--danger)}
+@media (max-width:340px){.attrow{grid-template-columns:1fr}}
+.lvrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface-2);border-radius:12px;padding:6px 10px}
+.lvpick{display:flex;flex-direction:column;gap:10px;border:1.5px solid color-mix(in srgb,var(--gold) 35%,var(--line));background:color-mix(in srgb,var(--gold) 5%,var(--surface));border-radius:16px;padding:12px}
+.lvpick.bad{border-color:var(--danger)}

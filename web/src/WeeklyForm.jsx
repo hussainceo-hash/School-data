@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from './supabase.js';
-import { ATT, CloseButton, Icon, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
+import { ATT, CloseButton, Icon, LevelPill, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
 import { Denied } from './Denied.jsx';
 import LessonPicker from './LessonPicker.jsx';
 
@@ -10,7 +10,7 @@ export default function WeeklyForm({ token }) {
   const [state, setState] = useState({ loading: true });
   const [rows, setRows] = useState({});
   const [cls, setCls] = useState({ lesson: '', rating: null, problems: [], problem_note: '' });
-  const [noteOpen, setNoteOpen] = useState({});
+  const [picking, setPicking] = useState(null); // شاگردی که سطحش در حال گزارش است، یا 'choose'
   const [bad, setBad] = useState(null);
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -24,9 +24,10 @@ export default function WeeklyForm({ token }) {
       const r = {};
       for (const s of data.students) {
         const e = s.eval;
+        // سطح اختیاری است: فقط آنچه استاد در همین جلسه گزارش داده پر می‌شود
         r[s.id] = e
-          ? { attendance: e.attendance, level: e.level ?? s.level ?? null, interested: e.interested ?? true, note: e.note ?? '' }
-          : { attendance: s.attend_mode, level: s.level ?? null, interested: true, note: '' };
+          ? { attendance: e.attendance, level: e.level ?? null, interested: e.interested ?? null, note: e.note ?? '' }
+          : { attendance: s.attend_mode, level: null, interested: null, note: '' };
       }
       setRows(r);
       if (data.answer) {
@@ -78,14 +79,6 @@ export default function WeeklyForm({ token }) {
   async function submit(e) {
     e.preventDefault();
     setErr(null);
-    for (const s of f.students) {
-      const r = rows[s.id];
-      if (r.attendance !== 'absent' && !r.level) {
-        setBad(s.id);
-        document.getElementById('st-' + s.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        return setErr(`سطح «${s.name}» را انتخاب کنید.`);
-      }
-    }
     if (!cls.rating) {
       setBad('rating');
       document.getElementById('cls-rating')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -95,7 +88,7 @@ export default function WeeklyForm({ token }) {
       const r = rows[s.id];
       return r.attendance === 'absent'
         ? { student_id: s.id, attendance: 'absent', note: r.note || null }
-        : { student_id: s.id, attendance: r.attendance, level: r.level, interested: r.interested, note: r.note || null };
+        : { student_id: s.id, attendance: r.attendance, level: r.level ?? null, interested: r.interested ?? null, note: r.note || null };
     });
     setBusy(true);
     const { data, error } = await sb.rpc('w_submit_form', {
@@ -106,10 +99,17 @@ export default function WeeklyForm({ token }) {
     setBusy(false);
     if (error) {
       if (/denied/.test(error.message)) return setState({ denied: true });
-      const m = error.message.match(/(?:required|invalid):([0-9a-f-]{36})/);
+      const m = error.message.match(/(required|invalid):([0-9a-f-]{36})/);
       if (m) {
-        setBad(m[1]);
-        document.getElementById('st-' + m[1])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setBad(m[2]);
+        // پایگاه داده‌ی قدیمی (پیش از فایل ۰۶) هنوز سطح را برای همه‌ی حاضران می‌خواهد
+        if (m[1] === 'required' && !rows[m[2]]?.level) {
+          setPicking(m[2]);
+          const st = f.students.find((x) => x.id === m[2]);
+          document.getElementById('levels')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          return setErr(`فعلاً سطح «${st?.name || ''}» هم لازم است (پایگاه داده هنوز به‌روز نشده). لطفاً سطحش را انتخاب کنید.`);
+        }
+        document.getElementById('st-' + m[2])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
       return setErr('چیزی ناقص یا نادرست است؛ لطفاً بخش مشخص‌شده را بررسی کنید.');
     }
@@ -135,45 +135,96 @@ export default function WeeklyForm({ token }) {
           </span>
           <button type="button" className="btn ghost sm" onClick={allPresent}>همه حاضر</button>
         </div>
-        <p className="muted small" style={{ margin: '-8px 0 0' }}>همه‌چیز از قبل پر شده (حاضری معمول و سطح فعلی)؛ فقط آنچه این هفته فرق دارد را عوض کنید.</p>
+        <p className="muted small" style={{ margin: '-8px 0 0' }}>حاضری از قبل پر شده (حاضری معمول هر شاگرد)؛ فقط غایب‌ها یا تغییرها را بزنید.</p>
 
         {f.students.length === 0 && <div className="emptybox">برای این صنف هنوز شاگردی ثبت نشده است.</div>}
 
-        {f.students.map((s) => {
-          const r = rows[s.id];
-          const absent = r.attendance === 'absent';
-          return (
-            <div key={s.id} id={'st-' + s.id} className={'strow' + (bad === s.id ? ' bad' : '') + (absent ? ' absent' : '')}>
-              <div className="sthead">
-                <b>{s.name}</b>
-                <button type="button" className={'iconbtn' + (r.note ? ' on' : '')} aria-label="یادداشت" title="یادداشت" onClick={() => setNoteOpen((o) => ({ ...o, [s.id]: !o[s.id] }))}><Icon name="edit" /></button>
+        {/* ۱) حاضری: برای همه، ساده و سریع */}
+        <div className="attlist">
+          {f.students.map((s) => {
+            const r = rows[s.id];
+            return (
+              <div key={s.id} id={'st-' + s.id} className={'attrow' + (bad === s.id ? ' bad' : '') + (r.attendance === 'absent' ? ' absent' : '')}>
+                <b className="nm">{s.name}</b>
+                <div className="seg three" role="radiogroup" aria-label={'حاضری ' + s.name}>
+                  {Object.entries(ATT).map(([k, v]) => (
+                    <button key={k} type="button" role="radio" aria-checked={r.attendance === k} className={r.attendance === k ? 'on' : ''} style={{ '--sc': v.color }}
+                      onClick={() => set(s.id, k === 'absent' ? { attendance: k, level: null, interested: null } : { attendance: k })}>{v.label}</button>
+                  ))}
+                </div>
               </div>
-              <div className="seg three" role="radiogroup" aria-label={'حاضری ' + s.name}>
-                {Object.entries(ATT).map(([k, v]) => (
-                  <button key={k} type="button" role="radio" aria-checked={r.attendance === k} className={r.attendance === k ? 'on' : ''} style={{ '--sc': v.color }} onClick={() => set(s.id, { attendance: k })}>{v.label}</button>
-                ))}
+            );
+          })}
+        </div>
+
+        {/* ۲) سطح شاگردان: اختیاری؛ استاد شاگرد را انتخاب می‌کند، بعد سطحش را */}
+        {f.students.length > 0 && (
+          <div className="qblock" id="levels">
+            <h3>سطح شاگردان <span className="muted small">(اختیاری)</span></h3>
+            <p className="muted small" style={{ margin: 0 }}>اگر خواستید سطح یک یا چند شاگرد را گزارش دهید: اول شاگرد را انتخاب کنید، بعد سطحش را.</p>
+
+            {f.students.filter((s) => rows[s.id].level && rows[s.id].attendance !== 'absent' && picking !== s.id).map((s) => {
+              const r = rows[s.id];
+              return (
+                <div key={s.id} className="lvrow">
+                  <b>{s.name}</b>
+                  <LevelPill n={r.level} />
+                  {r.interested != null && <span className="pill" style={{ '--pc': r.interested ? 'var(--ok)' : 'var(--sec-u)' }}>{r.interested ? 'علاقه‌مند' : 'بی‌علاقه'}</span>}
+                  <span className="grow1" />
+                  <button type="button" className="iconbtn" aria-label={'ویرایش سطح ' + s.name} onClick={() => setPicking(s.id)}><Icon name="edit" /></button>
+                  <button type="button" className="iconbtn danger" aria-label={'حذف سطح ' + s.name} onClick={() => set(s.id, { level: null, interested: null, note: '' })}><Icon name="x" /></button>
+                </div>
+              );
+            })}
+
+            {picking === 'choose' && (
+              <div className="lvpick">
+                <div className="small muted">کدام شاگرد؟</div>
+                <div className="chips">
+                  {f.students.filter((s) => rows[s.id].attendance !== 'absent' && !rows[s.id].level).map((s) => (
+                    <button key={s.id} type="button" className="chip" onClick={() => setPicking(s.id)}>
+                      {s.name}{s.level ? <span className="muted small"> · فعلاً {fa(s.level)}</span> : null}
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="btn ghost sm" style={{ alignSelf: 'flex-start' }} onClick={() => setPicking(null)}>انصراف</button>
               </div>
-              {!absent && (
-                <>
+            )}
+
+            {picking && picking !== 'choose' && (() => {
+              const s = f.students.find((x) => x.id === picking);
+              if (!s) return null;
+              const r = rows[s.id];
+              return (
+                <div className={'lvpick' + (bad === s.id ? ' bad' : '')}>
+                  <div className="row sp"><b style={{ fontSize: 17 }}>{s.name}</b>{s.level ? <span className="muted small">سطح قبلی: {fa(s.level)}</span> : null}</div>
                   <div className="seg levels" role="radiogroup" aria-label={'سطح ' + s.name}>
                     {LEVELS.slice(1).map((l) => (
-                      <button key={l.n} type="button" role="radio" aria-checked={r.level === l.n} title={l.label} className={r.level === l.n ? 'on' : ''} style={{ '--sc': l.color }} onClick={() => set(s.id, { level: l.n })}>
+                      <button key={l.n} type="button" role="radio" aria-checked={r.level === l.n} title={l.label} className={r.level === l.n ? 'on' : ''} style={{ '--sc': l.color }}
+                        onClick={() => set(s.id, { level: l.n, interested: r.interested ?? true })}>
                         <span className="n">{fa(l.n)}</span><span className="t">{l.short}</span>
                       </button>
                     ))}
                   </div>
+                  {r.level && <div className="muted small">{LEVELS[r.level].label}</div>}
                   <div className="seg two" role="radiogroup" aria-label={'علاقه ' + s.name}>
                     <button type="button" role="radio" aria-checked={r.interested === true} className={r.interested === true ? 'on' : ''} style={{ '--sc': 'var(--ok)' }} onClick={() => set(s.id, { interested: true })}>علاقه‌مند</button>
                     <button type="button" role="radio" aria-checked={r.interested === false} className={r.interested === false ? 'on' : ''} style={{ '--sc': 'var(--sec-u)' }} onClick={() => set(s.id, { interested: false })}>بی‌علاقه</button>
                   </div>
-                </>
-              )}
-              {(noteOpen[s.id] || r.note) && (
-                <input className="input" maxLength={300} placeholder="یادداشت کوتاه (اختیاری)" value={r.note} onChange={(e) => set(s.id, { note: e.target.value })} />
-              )}
-            </div>
-          );
-        })}
+                  <input className="input" maxLength={300} placeholder="یادداشت کوتاه (اختیاری)" value={r.note} onChange={(e) => set(s.id, { note: e.target.value })} />
+                  <div className="row">
+                    <button type="button" className="btn primary sm" disabled={!r.level} onClick={() => setPicking(null)}><Icon name="check" />تمام</button>
+                    <button type="button" className="btn ghost sm" onClick={() => { set(s.id, { level: null, interested: null, note: '' }); setPicking(null); }}>انصراف</button>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {!picking && f.students.some((s) => rows[s.id].attendance !== 'absent' && !rows[s.id].level) && (
+              <button type="button" className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => setPicking('choose')}><Icon name="plus" />گزارش سطح یک شاگرد</button>
+            )}
+          </div>
+        )}
 
         <div className="qblock" id="cls-rating" style={bad === 'rating' ? { borderColor: 'var(--danger)' } : undefined}>
           <h3>صنف امروز چطور بود؟ <span className="req">*</span></h3>
