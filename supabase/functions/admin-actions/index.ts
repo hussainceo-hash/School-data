@@ -64,18 +64,18 @@ function linkFor(token: string) {
 
 function renderEmail(round: { title: string; intro: string | null }, teacherName: string, link: string) {
   const subject = `پرسش‌نامه: ${round.title}`;
-  const intro = round.intro ? `<p style="margin:0 0 16px;color:#7a5d41;line-height:1.9">${esc(round.intro).replace(/\n/g, "<br>")}</p>` : "";
-  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f6ecdd;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#2a190c">
-<div style="max-width:520px;margin:0 auto;background:#fffaf2;border:1px solid #e5cfae;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
-  <div style="height:5px;background:linear-gradient(90deg,#a8690f,#c45612)"></div>
+  const intro = round.intro ? `<p style="margin:0 0 16px;color:#5d6470;line-height:1.9">${esc(round.intro).replace(/\n/g, "<br>")}</p>` : "";
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f4f5f8;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#16181d">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e6eb;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#3cc8ff,#2f45c4,#8b5cff)"></div>
   <div style="padding:26px 24px">
-    <div style="color:#a8690f;font-weight:800;font-size:13px">پرسش‌نامهٔ استادان</div>
-    <h1 style="margin:6px 0 14px;font-size:24px;line-height:1.4;color:#2a190c">${esc(round.title)}</h1>
+    <div style="color:#2f45c4;font-weight:800;font-size:13px">پرسش‌نامهٔ استادان</div>
+    <h1 style="margin:6px 0 14px;font-size:24px;line-height:1.4;color:#16181d">${esc(round.title)}</h1>
     <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
     ${intro}
     <p style="margin:0 0 20px;line-height:1.9">لطفاً با زدن دکمهٔ زیر به چند سؤال کوتاه پاسخ دهید. نیازی به ثبت‌نام یا رمز نیست و تا پایان این دور می‌توانید پاسخ خود را با همین لینک تغییر دهید.</p>
-    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">باز کردن پرسش‌نامه</a></p>
-    <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#2f45c4;background:linear-gradient(135deg,#2f45c4,#5468e8);color:#ffffff;box-shadow:0 8px 20px -8px #2f45c4;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">باز کردن پرسش‌نامه</a></p>
+    <p style="margin:0;color:#5d6470;font-size:12px;line-height:1.8">این لینک فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
   </div>
 </div></body></html>`;
   const text = `سلام ${teacherName} عزیز،\n\n${round.intro ? round.intro + "\n\n" : ""}لطفاً از این لینک به پرسش‌نامهٔ «${round.title}» پاسخ دهید:\n${link}\n\nاین لینک فقط مخصوص شماست.`;
@@ -121,7 +121,9 @@ const DAY_FA = ["یکشنبه", "دوشنبه", "سه‌شنبه", "چهارشن
 
 function dayLabel(dateStr: string) {
   const d = new Date(dateStr + "T12:00:00Z");
-  const date = d.toLocaleDateString("fa-AF", { timeZone: "UTC", day: "numeric", month: "long" });
+  // Gregorian date, day before month: «۴ دسمبر»
+  const p = Object.fromEntries(new Intl.DateTimeFormat("fa-AF-u-ca-gregory", { timeZone: "UTC", day: "numeric", month: "long" }).formatToParts(d).map((x) => [x.type, x.value]));
+  const date = `${p.day} ${p.month}`;
   return `${DAY_FA[d.getUTCDay()]} ${date}`;
 }
 
@@ -136,16 +138,16 @@ function regLinkFor(token: string) {
 function renderRegister(teacherName: string, link: string) {
   const subject = "ثبت صنف‌های شما";
   const lead = "لطفاً صنف‌هایی را که درس می‌دهید ثبت کنید: نام صنف، روزهای صنف، حضوری یا آنلاین، و نام شاگردان. اگر چند صنف دارید، هر کدام را جدا ثبت کنید. بعد از تأیید مدیر، روزهای صنف لینک ارزیابی هفته‌وار برایتان می‌آید.";
-  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f6ecdd;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#2a190c">
-<div style="max-width:520px;margin:0 auto;background:#fffaf2;border:1px solid #e5cfae;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
-  <div style="height:5px;background:linear-gradient(90deg,#a8690f,#c45612)"></div>
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f4f5f8;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#16181d">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e6eb;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#3cc8ff,#2f45c4,#8b5cff)"></div>
   <div style="padding:26px 24px">
-    <div style="color:#a8690f;font-weight:800;font-size:13px">ثبت صنف</div>
-    <h1 style="margin:6px 0 14px;font-size:24px;line-height:1.4;color:#2a190c">صنف‌های خود را ثبت کنید</h1>
+    <div style="color:#2f45c4;font-weight:800;font-size:13px">ثبت صنف</div>
+    <h1 style="margin:6px 0 14px;font-size:24px;line-height:1.4;color:#16181d">صنف‌های خود را ثبت کنید</h1>
     <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
     <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
-    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت صنف</a></p>
-    <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک ۳۰ روز کار می‌کند و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#2f45c4;background:linear-gradient(135deg,#2f45c4,#5468e8);color:#ffffff;box-shadow:0 8px 20px -8px #2f45c4;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت صنف</a></p>
+    <p style="margin:0;color:#5d6470;font-size:12px;line-height:1.8">این لینک ۳۰ روز کار می‌کند و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
   </div>
 </div></body></html>`;
   const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${link}\n\nاین لینک فقط مخصوص شماست.`;
@@ -181,23 +183,23 @@ function renderWeekly(className: string, teacherName: string, dateStr: string, l
   const subject = reminder ? `یادآوری: ارزیابی ${className} — ${when}` : `ارزیابی هفته‌وار: ${className} — ${when}`;
   const lead = reminder
     ? "ارزیابی این جلسه هنوز ثبت نشده و مهلت آن گذشته است. لطفاً هرچه زودتر با دکمهٔ زیر ثبتش کنید. (لینک قبلی دیگر کار نمی‌کند؛ از همین لینک تازه استفاده کنید.)"
-    : "لطفاً ارزیابی این جلسه را ثبت کنید: حاضری، سطح و علاقهٔ هر شاگرد، و چند سؤال کوتاه دربارهٔ صنف. فقط با چند لمس روی گوشی انجام می‌شود.";
-  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f6ecdd;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#2a190c">
-<div style="max-width:520px;margin:0 auto;background:#fffaf2;border:1px solid #e5cfae;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
-  <div style="height:5px;background:linear-gradient(90deg,#a8690f,#c45612)"></div>
+    : "لطفاً ارزیابی این جلسه را ثبت کنید: حاضری شاگردان، درسی که خواندید و چند سؤال کوتاه دربارهٔ صنف. گزارش سطح شاگردان اختیاری است. فقط با چند لمس روی گوشی انجام می‌شود.";
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f4f5f8;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#16181d">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e6eb;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#3cc8ff,#2f45c4,#8b5cff)"></div>
   <div style="padding:26px 24px">
-    <div style="color:${reminder ? "#c23b2b" : "#a8690f"};font-weight:800;font-size:13px">${reminder ? "یادآوری" : "ارزیابی هفته‌وار"}</div>
-    <h1 style="margin:6px 0 4px;font-size:24px;line-height:1.4;color:#2a190c">${esc(className)}</h1>
-    <div style="margin:0 0 16px;color:#7a5d41">${esc(when)}</div>
+    <div style="color:${reminder ? "#c23b2b" : "#2f45c4"};font-weight:800;font-size:13px">${reminder ? "یادآوری" : "ارزیابی هفته‌وار"}</div>
+    <h1 style="margin:6px 0 4px;font-size:24px;line-height:1.4;color:#16181d">${esc(className)}</h1>
+    <div style="margin:0 0 16px;color:#5d6470">${esc(when)}</div>
     <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
     <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
-    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#c45612;background:linear-gradient(135deg,#c45612,#a8690f);color:#1a0d04;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت ارزیابی</a></p>
-    ${regLink ? `<div style="margin:0 0 20px;padding:14px 16px;background:#f6ecdd;border-radius:14px">
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#2f45c4;background:linear-gradient(135deg,#2f45c4,#5468e8);color:#ffffff;box-shadow:0 8px 20px -8px #2f45c4;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت ارزیابی</a></p>
+    ${regLink ? `<div style="margin:0 0 20px;padding:14px 16px;background:#f4f5f8;border-radius:14px">
       <p style="margin:0 0 10px;font-weight:800">آیا صنف جدیدی شروع کرده‌اید؟</p>
-      <p style="margin:0"><a href="${esc(regLink)}" style="display:inline-block;background:#fffaf2;border:1.5px solid #c45612;color:#a8460c;font-weight:800;text-decoration:none;border-radius:10px;padding:8px 18px">بلی، ثبت صنف جدید</a>
-      <span style="color:#7a5d41;font-size:12px;margin-right:8px">اگر نه، کاری لازم نیست.</span></p>
+      <p style="margin:0"><a href="${esc(regLink)}" style="display:inline-block;background:#ffffff;border:1.5px solid #2f45c4;color:#2f45c4;font-weight:800;text-decoration:none;border-radius:10px;padding:8px 18px">بلی، ثبت صنف جدید</a>
+      <span style="color:#5d6470;font-size:12px;margin-right:8px">اگر نه، کاری لازم نیست.</span></p>
     </div>` : ""}
-    <p style="margin:0;color:#7a5d41;font-size:12px;line-height:1.8">این لینک فقط برای همین صنف و همین جلسه است و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+    <p style="margin:0;color:#5d6470;font-size:12px;line-height:1.8">این لینک فقط برای همین صنف و همین جلسه است و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
   </div>
 </div></body></html>`;
   const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\n${regLink ? `صنف جدیدی شروع کرده‌اید؟ ثبت صنف جدید:\n${regLink}\n\n` : ""}این لینک فقط مخصوص شماست.`;
