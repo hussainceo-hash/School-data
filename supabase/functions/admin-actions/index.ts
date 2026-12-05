@@ -212,7 +212,7 @@ async function loadSessions(ids: unknown): Promise<SessionRow[]> {
   }
   const { data, error } = await admin
     .from("w_sessions")
-    .select("id,session_date,deadline,submitted_at,w_classes(id,name,active,teacher_id,q_teachers(id,full_name,email,active))")
+    .select("id,session_date,deadline,submitted_at,w_classes(id,name,active,teacher_id,q_teachers!w_classes_teacher_id_fkey(id,full_name,email,active))")
     .in("id", ids as string[]);
   if (error) throw new Error(error.message);
   return (data ?? []) as unknown as SessionRow[];
@@ -367,7 +367,7 @@ Deno.serve(async (req) => {
           sample = renderWeekly(w.w_classes!.name, w.w_classes!.q_teachers!.full_name, w.session_date, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder", body.kind === "reminder" ? "" : regLinkFor("•••• لینک شخصی ••••"));
         } else {
           // sample for approving automatic sending
-          const { data: c } = await admin.from("w_classes").select("name,q_teachers(full_name)").eq("active", true).not("teacher_id", "is", null).limit(1).maybeSingle();
+          const { data: c } = await admin.from("w_classes").select("name,q_teachers!w_classes_teacher_id_fkey(full_name)").eq("active", true).not("teacher_id", "is", null).limit(1).maybeSingle();
           const today = new Date().toISOString().slice(0, 10);
           // deno-lint-ignore no-explicit-any
           sample = renderWeekly(c?.name ?? "نام صنف", (c as any)?.q_teachers?.full_name ?? "نام استاد", today, weeklyLink("•••• لینک شخصی ••••"), body.kind === "reminder", body.kind === "reminder" ? "" : regLinkFor("•••• لینک شخصی ••••"));
