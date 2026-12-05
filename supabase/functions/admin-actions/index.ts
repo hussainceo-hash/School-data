@@ -82,12 +82,22 @@ function renderEmail(round: { title: string; intro: string | null }, teacherName
   return { subject, html, text };
 }
 
+// sender name: w_settings.sender_name (set in the app's database), else the SENDER_NAME secret
+let senderCache: { v: string; at: number } | null = null;
+async function senderName() {
+  if (senderCache && Date.now() - senderCache.at < 60_000) return senderCache.v;
+  const { data } = await admin.from("w_settings").select("sender_name").eq("id", 1).maybeSingle();
+  const v = (data?.sender_name ?? "").trim() || SENDER_NAME;
+  senderCache = { v, at: Date.now() };
+  return v;
+}
+
 async function sendEmail(to: { email: string; name: string }, mail: { subject: string; html: string; text: string }) {
   const res = await fetch("https://api.brevo.com/v3/smtp/email", {
     method: "POST",
     headers: { "api-key": BREVO_API_KEY, "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify({
-      sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+      sender: { email: SENDER_EMAIL, name: await senderName() },
       to: [{ email: to.email, name: to.name }],
       subject: mail.subject,
       htmlContent: mail.html,
@@ -424,7 +434,7 @@ Deno.serve(async (req) => {
           recipients: teachers.map((t) => ({ id: t.id, full_name: t.full_name, email: t.email })),
           subject: sample.subject,
           html: sample.html,
-          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          sender: { email: SENDER_EMAIL, name: await senderName() },
           ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
         });
       }
@@ -489,7 +499,7 @@ Deno.serve(async (req) => {
           skipped: rows.length - usable.length,
           subject: sample.subject,
           html: sample.html,
-          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          sender: { email: SENDER_EMAIL, name: await senderName() },
           ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
         });
       }
@@ -510,7 +520,7 @@ Deno.serve(async (req) => {
           recipients: rows.map((r) => ({ id: r.q_teachers!.id, full_name: r.q_teachers!.full_name, email: r.q_teachers!.email })),
           subject: sample.subject,
           html: sample.html,
-          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          sender: { email: SENDER_EMAIL, name: await senderName() },
           ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
         });
       }
@@ -523,7 +533,7 @@ Deno.serve(async (req) => {
         const d = new Date(today + "T12:00:00Z");
         const ws = new Date(d.getTime() - d.getUTCDay() * 864e5).toISOString().slice(0, 10);
         const sample = renderReport(t?.full_name ?? "نام استاد", ws, t ? await classNamesOf(t.id) : ["نام صنف"], reportLink("•••• لینک شخصی ••••"), false);
-        return json({ recipients: [], subject: sample.subject, html: sample.html, sender: { email: SENDER_EMAIL, name: SENDER_NAME }, ready: Boolean(BREVO_API_KEY && SENDER_EMAIL) });
+        return json({ recipients: [], subject: sample.subject, html: sample.html, sender: { email: SENDER_EMAIL, name: await senderName() }, ready: Boolean(BREVO_API_KEY && SENDER_EMAIL) });
       }
 
       case "send_reports": {
@@ -582,7 +592,7 @@ Deno.serve(async (req) => {
           recipients: teachers.map((t) => ({ id: t.id, full_name: t.full_name, email: t.email })),
           subject: sample.subject,
           html: sample.html,
-          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          sender: { email: SENDER_EMAIL, name: await senderName() },
           ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
         });
       }
