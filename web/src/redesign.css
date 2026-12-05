@@ -116,3 +116,20 @@ a{color:var(--gold)}
 @media (prefers-reduced-motion:reduce){.homestep{animation:none}}
 .classhead{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--gold) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line))}
 .classhead b{font-size:20px;color:var(--gold)}
+
+/* weekly report (one link per teacher per week) */
+.rsteps{display:flex;align-items:center;gap:6px}
+.rsteps span{flex:1;height:5px;border-radius:9px;background:var(--line);transition:background .25s}
+.rsteps span.done{background:color-mix(in srgb,var(--gold) 45%,var(--line))}
+.rsteps span.on{background:var(--gold)}
+.rsteps b{flex:none;margin-inline-start:6px;font-weight:600}
+.picklist{display:flex;flex-direction:column;gap:8px}
+.pickrow{min-height:56px}
+.pickrow b{font-size:17px}
+.chip.absent{background:var(--danger);border-color:transparent;color:#fff;display:inline-flex;align-items:center;gap:4px}
+.lvlist{display:flex;flex-direction:column;gap:6px}
+.lvline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border-radius:12px;background:var(--surface-2)}
+.lvline .select{width:auto;min-width:130px}
+.sumlist{display:flex;flex-direction:column;gap:6px}
+.sumrow{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
+.ws-not_held{--pc:var(--muted)}

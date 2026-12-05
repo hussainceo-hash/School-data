@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../supabase.js';
-import { ATT, Icon, LEVELS, LevelPill, MODE, Sheet, addDays, dayLabel, fa, fdatetime, pct, useUI, weekLabel } from '../ui.jsx';
+import { ATT, DAYS, Icon, LEVELS, LevelPill, MODE, Sheet, addDays, dayLabel, fa, fdatetime, pct, useUI, weekLabel } from '../ui.jsx';
 import SendSheet from './SendSheet.jsx';
-import { WSTATUS, analyse, sessStatus, weekClassStats } from './weekly.js';
+import { WSTATUS, analyse, reportStatus, sessStatus, weekClassStats } from './weekly.js';
 
 export function LevelStack({ lv }) {
   const total = lv.reduce((a, b) => a + b, 0);
@@ -62,23 +62,25 @@ export default function Weekly({ c }) {
   const dueN = sessions.filter((s) => s.session_date <= w.today).length;
   const attT = tot.in_person + tot.online + tot.absent;
 
-  // a link still works until deadline + grace days; after that sending is pointless
-  const canSend = (s) => !s.submitted_at && s.session_date <= w.today && new Date(s.deadline).getTime() + (st.grace_days ?? 7) * 864e5 > Date.now();
-  const selectable = sessions.filter(canSend);
+  // one weekly report per teacher (10-weekly-report.sql)
+  const tchs = c.teachers.filter((t) => t.active && w.classes.some((x) => x.teacher_id === t.id && x.active && !x.pending));
+  const repOf = (tid) => (w.reports || []).find((r) => r.teacher_id === tid && r.week_start === week);
+  const canSend = (r) => week <= w.thisWeek && !r?.submitted_at && (!r || new Date(r.deadline).getTime() + (st.grace_days ?? 7) * 864e5 > Date.now());
+  const selectable = tchs.filter((t) => canSend(repOf(t.id)));
   const toggle = (id) => setSel((p) => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
 
   function openSend(ids, kind = 'invite') {
     setSheet({
-      preview: { action: 'preview_sessions', session_ids: ids, kind },
-      send: { action: 'send_sessions', session_ids: ids, kind },
-      note: kind === 'reminder' ? 'یادآوری با لینک تازه؛ لینک قبلی از کار می‌افتد.' : 'هر استاد لینک تازهٔ همان روز صنف را می‌گیرد؛ لینک قبلیِ همان روز از کار می‌افتد.',
+      preview: { action: 'preview_reports', teacher_ids: ids, week_start: week, kind },
+      send: { action: 'send_reports', teacher_ids: ids, week_start: week, kind },
+      note: kind === 'reminder' ? 'یادآوری با لینک تازه؛ لینک قبلی از کار می‌افتد.' : 'هر استاد یک لینک برای گزارش همین هفته می‌گیرد (همهٔ صنف‌هایش در یک فرم)؛ لینک قبلیِ همین هفته از کار می‌افتد.',
     });
   }
 
   function approveAuto() {
     setSheet({
-      preview: { action: 'preview_sessions', session_ids: [] },
-      note: `از این پس هر روز صنف، ساعت ${fa(st.send_hour ?? 18)}:۰۰ (وقت پاسفیک) همین ایمیل با لینک شخصی برای استادِ همان صنف خودکار فرستاده می‌شود. اگر تا آخر هفته ثبت نکند، یک بار یادآوری می‌گیرد و «دیر» علامت می‌خورد.`,
+      preview: { action: 'preview_report_sample' },
+      note: `از این پس هر هفته روز ${DAYS[st.report_dow ?? 5]} ساعت ${fa(st.send_hour ?? 18)}:۰۰ (وقت پاسفیک) همین ایمیل با لینک شخصی برای هر استادی که صنف دارد خودکار فرستاده می‌شود. اگر تا پایان یکشنبه ثبت نکند، یک بار یادآوری می‌گیرد و «دیر» علامت می‌خورد.`,
       confirmLabel: 'تأیید؛ از این پس خودکار بفرست',
       onConfirm: async () => {
         const { error } = await sb.from('w_settings').update({ auto_send: true, approved_at: new Date().toISOString(), approved_by: c.profile.id }).eq('id', 1);
@@ -95,10 +97,10 @@ export default function Weekly({ c }) {
     c.reloadW();
   }
 
-  async function revoke(s) {
-    const ok = await confirm({ title: 'لغو لینک', body: 'لینک این روز صنف از کار می‌افتد. بعداً می‌توانید دوباره بفرستید (با لینک تازه).', ok: 'لغو لینک', danger: true });
+  async function revoke(r) {
+    const ok = await confirm({ title: 'لغو لینک', body: 'لینک گزارش این هفتهٔ این استاد از کار می‌افتد. بعداً می‌توانید دوباره بفرستید (با لینک تازه).', ok: 'لغو لینک', danger: true });
     if (!ok) return;
-    const { error } = await sb.from('w_sessions').update({ revoked_at: new Date().toISOString() }).eq('id', s.id);
+    const { error } = await sb.from('w_reports').update({ revoked_at: new Date().toISOString() }).eq('id', r.id);
     if (error) return notify('خطا: ' + error.message);
     c.reloadW();
   }
@@ -128,11 +130,16 @@ export default function Weekly({ c }) {
             <h3>{st.auto_send ? 'ارسال خودکار روشن است' : 'ارسال خودکار خاموش است'}</h3>
             <p className="muted small" style={{ margin: '4px 0 0' }}>
               {st.auto_send
-                ? `تأییدشده در ${fdatetime(st.approved_at)}. هر روز صنف ساعت ${fa(st.send_hour)}:۰۰ لینک فرستاده می‌شود؛ یادآوری یک‌باره بعد از پایان هفته ساعت ${fa(st.reminder_hour)}:۰۰.`
+                ? `تأییدشده در ${fdatetime(st.approved_at)}. هر هفته روز ${DAYS[st.report_dow ?? 5]} ساعت ${fa(st.send_hour)}:۰۰ برای هر استاد یک لینک گزارش فرستاده می‌شود؛ یادآوری یک‌باره بعد از مهلت (پایان یکشنبه) ساعت ${fa(st.reminder_hour)}:۰۰.`
                 : 'یک بار نمونهٔ ایمیل را ببینید و تأیید کنید؛ بعد از آن هر هفته خودکار فرستاده می‌شود. تا آن وقت می‌توانید از جدول زیر دستی بفرستید.'}
             </p>
           </div>
           <div className="row">
+            <label className="row small muted">روز ارسال
+              <select className="select" style={{ width: 'auto' }} value={st.report_dow ?? 5} onChange={(e) => setSetting({ report_dow: Number(e.target.value) })}>
+                {DAYS.map((d, i) => <option key={i} value={i}>{d}</option>)}
+              </select>
+            </label>
             <label className="row small muted">ساعت ارسال
               <select className="select" style={{ width: 'auto' }} value={st.send_hour ?? 18} onChange={(e) => setSetting({ send_hour: Number(e.target.value) })}>
                 {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{fa(h)}:۰۰</option>)}
@@ -165,27 +172,61 @@ export default function Weekly({ c }) {
         </div>
       </div>
 
-      {/* per class */}
+      {/* one report per teacher */}
       <div className="row sp">
-        <h3>صنف‌ها</h3>
+        <h3>گزارش استادان <span className="muted small">(یک لینک برای هر استاد در هفته)</span></h3>
         {selectable.length > 0 && (
           <div className="row">
-            <button className="btn sm ghost" onClick={() => setSel(sel.size === selectable.length ? new Set() : new Set(selectable.map((s) => s.id)))}>{sel.size === selectable.length ? 'هیچ‌کدام' : 'انتخاب همه'}</button>
+            <button className="btn sm ghost" onClick={() => setSel(sel.size === selectable.length ? new Set() : new Set(selectable.map((t) => t.id)))}>{sel.size === selectable.length ? 'هیچ‌کدام' : 'انتخاب همه'}</button>
             <button className="btn sm primary" disabled={!sel.size} onClick={() => openSend([...sel])}><Icon name="send" />ارسال لینک ({fa(sel.size)})</button>
           </div>
         )}
       </div>
+      {!w.reportsReady ? <div className="banner">اسکریپت <b>10-weekly-report.sql</b> را اجرا کنید.</div> : tchs.length === 0 ? <div className="emptybox">هیچ استاد فعالی صنف فعال ندارد.</div> : (
+        <div className="tblwrap">
+          <table className="tbl">
+            <thead><tr><th /><th>استاد</th><th>صنف‌ها</th><th>وضعیت</th><th>درس منزل</th><th /></tr></thead>
+            <tbody>
+              {tchs.map((t) => {
+                const r = repOf(t.id);
+                const status = reportStatus(r);
+                const ok = canSend(r);
+                const cls = w.classes.filter((x) => x.teacher_id === t.id && x.active && !x.pending);
+                return (
+                  <tr key={t.id}>
+                    <td>{ok && <input type="checkbox" aria-label="انتخاب" checked={sel.has(t.id)} onChange={() => toggle(t.id)} style={{ accentColor: 'var(--ember)' }} />}</td>
+                    <td><b>{t.full_name}</b><div className="muted small ltr">{t.email}</div></td>
+                    <td className="small">{cls.map((x) => x.name).join('، ')}</td>
+                    <td><span className={'pill ws-' + status} title={r?.email_error || ''}>{WSTATUS[status]}</span>{r?.reminded_at && <div className="muted small">یادآوری شد</div>}</td>
+                    <td className="small">{r?.home_lesson == null ? '—' : r.home_lesson ? <>{r.home_lesson_title}<div className="muted">{fa(r.home_students)} شاگرد · {(r.home_days || []).join('، ')}</div></> : 'نداشت'}</td>
+                    <td>
+                      <div className="row" style={{ flexWrap: 'nowrap' }}>
+                        {ok && <button className="iconbtn" title={r?.sent_at ? 'ارسال دوباره' : 'ارسال'} aria-label="ارسال" onClick={() => openSend([t.id])}><Icon name="send" /></button>}
+                        {ok && status === 'late' && <button className="iconbtn" title="یادآوری" aria-label="یادآوری" onClick={() => openSend([t.id], 'reminder')}><Icon name="mail" /></button>}
+                        {r?.sent_at && !r.revoked_at && !r.submitted_at && <button className="iconbtn danger" title="لغو لینک" aria-label="لغو لینک" onClick={() => revoke(r)}><Icon name="ban" /></button>}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* per class: results */}
+      <h3>صنف‌ها</h3>
       {stats.length === 0 ? <div className="emptybox">صنف فعالی نیست. از بخش «صنف‌ها» بسازید.</div> : (
         <div className="tblwrap">
           <table className="tbl">
-            <thead><tr><th /><th>صنف</th><th>روز</th><th>وضعیت</th><th>حاضری</th><th>سطح‌ها</th><th>نمره</th><th /></tr></thead>
+            <thead><tr><th>صنف</th><th>روز</th><th>وضعیت</th><th>حاضری</th><th>سطح‌ها</th><th>نمره</th><th /></tr></thead>
             <tbody>
               {stats.map((x) => {
                 if (!x.sess.length) {
                   return (
                     <tr key={x.c.id}>
-                      <td /><td><b>{x.c.name}</b><div className="muted small">{a.teacherById.get(x.c.teacher_id)?.full_name || 'بدون استاد'} · {MODE[x.c.mode]}</div></td>
-                      <td colSpan={6} className="muted small">{!x.c.teacher_id || !x.c.days.length ? 'استاد یا روز صنف تعیین نشده' : 'برای این هفته روزی ساخته نشده'}</td>
+                      <td><b>{x.c.name}</b><div className="muted small">{a.teacherById.get(x.c.teacher_id)?.full_name || 'بدون استاد'} · {MODE[x.c.mode]}</div></td>
+                      <td colSpan={6} className="muted small">{!x.c.teacher_id ? 'استاد تعیین نشده' : 'هنوز گزارشی برای این هفته نیامده'}</td>
                     </tr>
                   );
                 }
@@ -198,19 +239,15 @@ export default function Weekly({ c }) {
                   const ans = a.answerBySession.get(s.id);
                   return (
                     <tr key={s.id}>
-                      <td>{canSend(s) && <input type="checkbox" aria-label="انتخاب" checked={sel.has(s.id)} onChange={() => toggle(s.id)} style={{ accentColor: 'var(--ember)' }} />}</td>
                       <td>{i === 0 && <><b>{x.c.name}</b><div className="muted small">{teacherOf(s)?.full_name || 'بدون استاد'} · {MODE[x.c.mode]}</div></>}</td>
                       <td className="small">{dayLabel(s.session_date)}</td>
                       <td><span className={'pill ws-' + status} title={s.email_error || ''}>{WSTATUS[status]}</span>{s.reminded_at && <div className="muted small">یادآوری شد</div>}</td>
                       <td><AttCell att={att} /></td>
                       <td><LevelStack lv={lv} /></td>
-                      <td>{ans ? <b>{fa(ans.rating)}</b> : '—'}{ans?.problems?.length ? <div className="small" style={{ color: 'var(--warn)' }}>{ans.problems.join('، ')}</div> : null}</td>
+                      <td>{ans?.rating != null ? <b>{fa(ans.rating)}</b> : '—'}{ans?.problems?.length ? <div className="small" style={{ color: 'var(--warn)' }}>{ans.problems.join('، ')}</div> : null}</td>
                       <td>
                         <div className="row" style={{ flexWrap: 'nowrap' }}>
                           {s.submitted_at && <button className="iconbtn" title="جزئیات" aria-label="جزئیات" onClick={() => setDetail(s)}><Icon name="eye" /></button>}
-                          {canSend(s) && <button className="iconbtn" title={s.sent_at ? 'ارسال دوباره' : 'ارسال'} aria-label="ارسال" onClick={() => openSend([s.id])}><Icon name="send" /></button>}
-                          {canSend(s) && status === 'late' && <button className="iconbtn" title="یادآوری" aria-label="یادآوری" onClick={() => openSend([s.id], 'reminder')}><Icon name="mail" /></button>}
-                          {s.sent_at && !s.revoked_at && !s.submitted_at && <button className="iconbtn danger" title="لغو لینک" aria-label="لغو لینک" onClick={() => revoke(s)}><Icon name="ban" /></button>}
                         </div>
                       </td>
                     </tr>
@@ -270,7 +307,7 @@ function SessionDetail({ a, s, onClose }) {
       <p className="muted small" style={{ margin: 0 }}>ثبت: {fdatetime(s.submitted_at)}{s.updated_at && s.updated_at !== s.submitted_at ? ` · آخرین ویرایش: ${fdatetime(s.updated_at)}` : ''}</p>
       {ans && (
         <div className="dgrid">
-          <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{fa(ans.rating)} از ۵</span></div>
+          <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{ans.rating != null ? `${fa(ans.rating)} از ۵` : '—'}</span></div>
           <div className="dbox"><span className="k">درس</span><span className="val" style={{ fontSize: 15 }}>{ans.lesson || '—'}</span></div>
           <div className="dbox"><span className="k">درس با فامیل</span><span className="val" style={{ fontSize: 15 }}>{ans.home_lesson == null ? '—' : ans.home_lesson ? `بلی${ans.home_lesson_title ? ' — ' + ans.home_lesson_title : ''}` : 'نخیر'}</span></div>
           {ans.home_lesson && (ans.home_students != null || ans.home_days?.length > 0) && (

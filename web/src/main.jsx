@@ -7,6 +7,7 @@ import { initialHash } from './supabase.js';
 import { Dust, UIProvider } from './ui.jsx';
 import Teacher from './Teacher.jsx';
 import WeeklyForm from './WeeklyForm.jsx';
+import ReportForm from './ReportForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
 import AdminApp from './admin/AdminApp.jsx';
 
@@ -16,6 +17,8 @@ function readRoute() {
   if (m) return { kind: 'teacher', token: m[1] };
   const w = h.match(/^#w=([A-Za-z0-9_-]{32,128})$/);
   if (w) return { kind: 'weekly', token: w[1] };
+  const k = h.match(/^#k=([A-Za-z0-9_-]{32,128})$/);
+  if (k) return { kind: 'report', token: k[1] };
   const r = h.match(/^#r=([A-Za-z0-9_-]{32,128})$/);
   if (r) return { kind: 'register', token: r[1] };
   return { kind: 'admin', explicit: h.startsWith('#admin') };
@@ -35,6 +38,7 @@ function Root() {
       <Dust />
       {route.kind === 'teacher' ? <Teacher token={route.token} />
         : route.kind === 'weekly' ? <WeeklyForm token={route.token} />
+        : route.kind === 'report' ? <ReportForm key={route.token} token={route.token} />
         : route.kind === 'register' ? <RegisterForm key={route.token} token={route.token} />
         : <AdminApp showLogin={route.explicit || !!authLink} authLink={authLink} />}
     </UIProvider>

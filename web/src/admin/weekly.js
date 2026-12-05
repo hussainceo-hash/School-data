@@ -17,7 +17,7 @@ export function useWeeklyData(weeks = 26) {
         selectAll(() => sb.from('w_classes').select('*').order('name').order('id')),
         selectAll(() => sb.from('w_students').select('*').order('full_name').order('id')),
         selectAll(() => sb.from('w_sessions')
-          .select('id,class_id,teacher_id,session_date,week_start,deadline,revoked_at,sent_at,opened_at,submitted_at,updated_at,reminded_at,email_error')
+          .select('id,class_id,teacher_id,session_date,week_start,deadline,revoked_at,sent_at,opened_at,submitted_at,updated_at,reminded_at,email_error,held')
           .gte('week_start', from).order('session_date').order('id')),
         selectAll(() => sb.from('w_session_answers').select('session_id,lesson,rating,problems,problem_note,home_lesson,home_lesson_title,home_students,home_days,w_sessions!inner(week_start)')
           .gte('w_sessions.week_start', from).order('session_id')),
@@ -28,7 +28,11 @@ export function useWeeklyData(weeks = 26) {
       // registration links (05-register.sql); an older database simply has none
       const reg = await sb.from('w_reg_links').select('id,teacher_id,created_at,expires_at,revoked_at,sent_at,opened_at,used_at,email_error').order('created_at', { ascending: false }).limit(1000);
       const regLinks = reg.error ? [] : reg.data;
-      setW({ today, thisWeek, from, weeks, settings: st.data, classes, students, sessions, answers, evals, regLinks, regReady: !reg.error });
+      // weekly reports, one per teacher per week (10-weekly-report.sql)
+      const rep = await sb.from('w_reports').select('id,teacher_id,week_start,deadline,revoked_at,sent_at,opened_at,submitted_at,updated_at,reminded_at,email_error,home_lesson,home_lesson_title,home_students,home_days')
+        .gte('week_start', from).order('week_start').limit(5000);
+      const reports = rep.error ? [] : rep.data;
+      setW({ today, thisWeek, from, weeks, settings: st.data, classes, students, sessions, answers, evals, regLinks, regReady: !reg.error, reports, reportsReady: !rep.error });
       setErr(null);
     } catch (e) {
       setErr(e.message || String(e));
@@ -56,9 +60,11 @@ export const WSTATUS = {
   done: 'ثبت به‌موقع',
   late_done: 'ثبت با تأخیر',
   late: 'دیر — ثبت نشده',
+  not_held: 'برگزار نشد',
 };
 export function sessStatus(s, today) {
   const now = Date.now();
+  if (s.held === false) return 'not_held';
   if (s.submitted_at) return new Date(s.submitted_at) > new Date(s.deadline) ? 'late_done' : 'done';
   if (now > new Date(s.deadline).getTime()) return 'late';
   if (s.revoked_at) return 'revoked';
@@ -144,7 +150,8 @@ export function analyse(w, teachers) {
     if (!tid) continue;
     const st = sessStatus(s, w.today);
     const p = punctual.get(tid) || { teacher: teacherById.get(tid), on: 0, late: 0, missing: 0, open: 0 };
-    if (st === 'done') p.on++;
+    if (st === 'done' || (st === 'not_held' && new Date(s.submitted_at) <= new Date(s.deadline))) p.on++;
+    else if (st === 'not_held') p.late++;
     else if (st === 'late_done') p.late++;
     else if (st === 'late') p.missing++;
     else if (!['upcoming'].includes(st)) p.open++;
@@ -170,9 +177,22 @@ export function weekClassStats(w, a, ws) {
         if (e.level) lv[e.level]++;
       }
       const ans = a.answerBySession.get(s.id);
-      if (ans) { ratingSum += ans.rating; ratingN++; }
+      if (ans && ans.rating != null) { ratingSum += ans.rating; ratingN++; }
     }
     out.push({ c, sess, att, lv, rating: ratingN ? ratingSum / ratingN : null });
   }
   return out;
+}
+
+/* weekly report of one teacher: same status names as a session */
+export function reportStatus(r) {
+  if (!r) return 'unsent';
+  const now = Date.now();
+  if (r.submitted_at) return new Date(r.submitted_at) > new Date(r.deadline) ? 'late_done' : 'done';
+  if (now > new Date(r.deadline).getTime()) return 'late';
+  if (r.revoked_at) return 'revoked';
+  if (r.email_error && !r.sent_at) return 'error';
+  if (r.opened_at) return 'opened';
+  if (r.sent_at) return 'sent';
+  return 'unsent';
 }

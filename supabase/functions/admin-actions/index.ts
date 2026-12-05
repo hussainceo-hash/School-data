@@ -250,6 +250,112 @@ async function sendSessions(rows: SessionRow[], kind: "invite" | "reminder") {
   return results;
 }
 
+/* ===================== weekly report: one link per teacher per week ===================== */
+
+function reportLink(token: string) {
+  return APP_URL.replace(/#.*$/, "") + "#k=" + token;
+}
+
+function weekRange(ws: string) {
+  const fmt = new Intl.DateTimeFormat("fa-AF-u-ca-gregory", { timeZone: "UTC", day: "numeric", month: "long" });
+  const p = (d: Date) => Object.fromEntries(fmt.formatToParts(d).map((x) => [x.type, x.value]));
+  const a = p(new Date(ws + "T12:00:00Z"));
+  const b = p(new Date(new Date(ws + "T12:00:00Z").getTime() + 6 * 864e5));
+  return `${a.day} ${a.month} تا ${b.day} ${b.month}`;
+}
+
+function renderReport(teacherName: string, ws: string, classNames: string[], link: string, reminder: boolean) {
+  const range = weekRange(ws);
+  const subject = reminder ? `یادآوری: گزارش هفته‌وار — ${range}` : `گزارش هفته‌وار — ${range}`;
+  const lead = reminder
+    ? "گزارش این هفته هنوز ثبت نشده و مهلت آن گذشته است. لطفاً هرچه زودتر با دکمهٔ زیر ثبتش کنید. (لینک قبلی دیگر کار نمی‌کند؛ از همین لینک تازه استفاده کنید.)"
+    : "لطفاً گزارش این هفته را ثبت کنید: اول صنف‌هایی را که این هفته درس دادید (و درس منزل) انتخاب کنید، بعد برای هر صنف فقط غایب‌ها و کتاب و عنوان درس. چند دقیقه بیشتر وقت نمی‌گیرد.";
+  const list = classNames.length
+    ? `<div style="margin:0 0 20px;padding:12px 16px;background:#f4f5f8;border-radius:14px"><div style="color:#5d6470;font-size:12px;margin-bottom:6px">صنف‌های شما</div>${classNames.map((n) => `<div style="font-weight:700;line-height:1.9">${esc(n)}</div>`).join("")}</div>`
+    : "";
+  const html = `<!doctype html><html lang="fa" dir="rtl"><body style="margin:0;background:#f4f5f8;padding:24px 12px;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif;color:#16181d">
+<div style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #e3e6eb;border-radius:20px;overflow:hidden;direction:rtl;text-align:right">
+  <div style="height:5px;background:linear-gradient(90deg,#3cc8ff,#2f45c4,#8b5cff)"></div>
+  <div style="padding:26px 24px">
+    <div style="color:${reminder ? "#c23b2b" : "#2f45c4"};font-weight:800;font-size:13px">${reminder ? "یادآوری" : "گزارش هفته‌وار"}</div>
+    <h1 style="margin:6px 0 4px;font-size:24px;line-height:1.4;color:#16181d">گزارش این هفته</h1>
+    <div style="margin:0 0 16px;color:#5d6470">${esc(range)}</div>
+    <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
+    <p style="margin:0 0 16px;line-height:1.9">${lead}</p>
+    ${list}
+    <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#2f45c4;background:linear-gradient(135deg,#2f45c4,#5468e8);color:#ffffff;box-shadow:0 8px 20px -8px #2f45c4;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت گزارش هفته</a></p>
+    <p style="margin:0;color:#5d6470;font-size:12px;line-height:1.8">این لینک فقط برای گزارش همین هفته و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
+  </div>
+</div></body></html>`;
+  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${range}\n${link}\n\nاین لینک فقط مخصوص شماست.`;
+  return { subject, html, text };
+}
+
+type ReportRow = {
+  id: string;
+  teacher_id: string;
+  week_start: string;
+  submitted_at: string | null;
+  q_teachers: { id: string; full_name: string; email: string; active: boolean } | null;
+};
+
+async function classNamesOf(teacherId: string) {
+  const { data } = await admin.from("w_classes").select("name").eq("teacher_id", teacherId).eq("active", true).eq("pending", false).order("name");
+  return (data ?? []).map((c) => c.name as string);
+}
+
+async function loadReports(ids: string[]): Promise<ReportRow[]> {
+  const { data, error } = await admin
+    .from("w_reports")
+    .select("id,teacher_id,week_start,submitted_at,q_teachers(id,full_name,email,active)")
+    .in("id", ids);
+  if (error) throw new Error(error.message);
+  return (data ?? []) as unknown as ReportRow[];
+}
+
+// the admin picks teachers and a week; the report rows are made if missing
+async function ensureReports(teacherIds: unknown, week: unknown): Promise<ReportRow[]> {
+  if (!Array.isArray(teacherIds) || teacherIds.length === 0 || teacherIds.length > 500 || !teacherIds.every((x) => typeof x === "string" && UUID.test(x))) {
+    throw new Error("فهرست استادان نامعتبر است");
+  }
+  if (typeof week !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(week)) throw new Error("هفته نامعتبر است");
+  const ids: string[] = [];
+  for (const t of teacherIds as string[]) {
+    const { data, error } = await admin.rpc("w_report_ensure", { p_teacher: t, p_week: week });
+    if (error) throw new Error(error.message);
+    if (data?.id) ids.push(data.id);
+  }
+  return ids.length ? await loadReports(ids) : [];
+}
+
+async function sendReports(rows: ReportRow[], kind: "invite" | "reminder") {
+  const results: { id: string; ok: boolean; error?: string }[] = [];
+  for (const r of rows) {
+    const t = r.q_teachers;
+    if (!t?.active) {
+      results.push({ id: r.teacher_id, ok: false, error: "استاد فعال نیست" });
+      continue;
+    }
+    const token = newToken();
+    const { error } = await admin.from("w_reports").update({ token_hash: await sha256hex(token), revoked_at: null, email_error: null }).eq("id", r.id);
+    if (error) {
+      results.push({ id: t.id, ok: false, error: error.message });
+      continue;
+    }
+    const stamp = kind === "invite" ? { sent_at: new Date().toISOString() } : { reminded_at: new Date().toISOString() };
+    try {
+      await sendEmail({ email: t.email, name: t.full_name }, renderReport(t.full_name, r.week_start, await classNamesOf(t.id), reportLink(token), kind === "reminder"));
+      await admin.from("w_reports").update(stamp).eq("id", r.id);
+      results.push({ id: t.id, ok: true });
+    } catch (err) {
+      const msg = String((err as Error).message ?? err).slice(0, 300);
+      await admin.from("w_reports").update(kind === "reminder" ? { ...stamp, email_error: msg } : { email_error: msg }).eq("id", r.id);
+      results.push({ id: t.id, ok: false, error: msg });
+    }
+  }
+  return results;
+}
+
 function sameSecret(a: string, b: string) {
   if (!a || !b || a.length !== b.length) return false;
   let r = 0;
@@ -263,9 +369,14 @@ async function cronTick() {
   if (error) throw new Error(error.message);
   const sendIds = (plan?.send ?? []) as string[];
   const remindIds = (plan?.remind ?? []) as string[];
+  const repSend = (plan?.reports_send ?? []) as string[];
+  const repRemind = (plan?.reports_remind ?? []) as string[];
   const sent = sendIds.length ? await sendSessions(await loadSessions(sendIds), "invite") : [];
   const reminded = remindIds.length ? await sendSessions(await loadSessions(remindIds), "reminder") : [];
-  return { auto: plan?.auto ?? false, sent: sent.length, reminded: reminded.length, failed: [...sent, ...reminded].filter((r) => !r.ok).length };
+  const rSent = repSend.length ? await sendReports(await loadReports(repSend), "invite") : [];
+  const rReminded = repRemind.length ? await sendReports(await loadReports(repRemind), "reminder") : [];
+  const all = [...sent, ...reminded, ...rSent, ...rReminded];
+  return { auto: plan?.auto ?? false, sent: sent.length + rSent.length, reminded: reminded.length + rReminded.length, failed: all.filter((r) => !r.ok).length };
 }
 
 Deno.serve(async (req) => {
@@ -387,6 +498,38 @@ Deno.serve(async (req) => {
         if (!BREVO_API_KEY || !SENDER_EMAIL) return fail("BREVO_API_KEY و SENDER_EMAIL در Secrets تنظیم نشده‌اند", 500);
         const rows = await loadSessions(body.session_ids);
         return json({ results: await sendSessions(rows, body.kind === "reminder" ? "reminder" : "invite") });
+      }
+
+      // ---------- weekly report per teacher ----------
+      case "preview_reports": {
+        const rows = (await ensureReports(body.teacher_ids, body.week_start)).filter((r) => r.q_teachers?.active);
+        if (!rows.length) return fail("هیچ استاد فعالی انتخاب نشده است");
+        const t = rows[0].q_teachers!;
+        const sample = renderReport(t.full_name, rows[0].week_start, await classNamesOf(t.id), reportLink("•••• لینک شخصی ••••"), body.kind === "reminder");
+        return json({
+          recipients: rows.map((r) => ({ id: r.q_teachers!.id, full_name: r.q_teachers!.full_name, email: r.q_teachers!.email })),
+          subject: sample.subject,
+          html: sample.html,
+          sender: { email: SENDER_EMAIL, name: SENDER_NAME },
+          ready: Boolean(BREVO_API_KEY && SENDER_EMAIL),
+        });
+      }
+
+      case "preview_report_sample": {
+        // sample for approving automatic sending
+        const { data: c } = await admin.from("w_classes").select("teacher_id").eq("active", true).eq("pending", false).not("teacher_id", "is", null).limit(1).maybeSingle();
+        const { data: t } = c ? await admin.from("q_teachers").select("id,full_name").eq("id", c.teacher_id).maybeSingle() : { data: null };
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(new Date());
+        const d = new Date(today + "T12:00:00Z");
+        const ws = new Date(d.getTime() - d.getUTCDay() * 864e5).toISOString().slice(0, 10);
+        const sample = renderReport(t?.full_name ?? "نام استاد", ws, t ? await classNamesOf(t.id) : ["نام صنف"], reportLink("•••• لینک شخصی ••••"), false);
+        return json({ recipients: [], subject: sample.subject, html: sample.html, sender: { email: SENDER_EMAIL, name: SENDER_NAME }, ready: Boolean(BREVO_API_KEY && SENDER_EMAIL) });
+      }
+
+      case "send_reports": {
+        if (!BREVO_API_KEY || !SENDER_EMAIL) return fail("BREVO_API_KEY و SENDER_EMAIL در Secrets تنظیم نشده‌اند", 500);
+        const rows = await ensureReports(body.teacher_ids, body.week_start);
+        return json({ results: await sendReports(rows, body.kind === "reminder" ? "reminder" : "invite") });
       }
 
       // ---------- owner only: deputy ----------
