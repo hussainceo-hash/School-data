@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../supabase.js';
 import { ATT, Icon, LEVELS, LevelPill, MODE, Sheet, addDays, dayLabel, fa, fdatetime, pct, useUI, weekLabel } from '../ui.jsx';
 import SendSheet from './SendSheet.jsx';
@@ -35,12 +35,17 @@ export default function Weekly({ c }) {
   const week = ws || w?.thisWeek;
   const a = useMemo(() => (w ? analyse(w, c.teachers) : null), [w, c.teachers]);
 
+  const tried = useRef(new Set());
   // make sure this (or a future) week has its class-day rows
   useEffect(() => {
     if (!w || !week || week < w.thisWeek) return;
-    const has = w.sessions.some((s) => s.week_start === week);
-    const expect = w.classes.some((x) => x.active && x.teacher_id && x.days.length);
-    if (has || !expect) return;
+    // any class with a teacher and days but no row yet this week (e.g. a class added after the week was set up)
+    const missing = w.classes.filter((x) => x.active && x.teacher_id && x.days.length
+      && !w.sessions.some((s) => s.class_id === x.id && s.week_start === week)).map((x) => x.id);
+    if (!missing.length) return;
+    const key = week + ':' + missing.sort().join(',');
+    if (tried.current.has(key)) return; // ask once; nothing new to add means stop
+    tried.current.add(key);
     sb.rpc('w_ensure_week', { p_week_start: week }).then(({ error, data }) => { if (!error && data) c.reloadW(); });
   }, [w, week]); // eslint-disable-line react-hooks/exhaustive-deps
 
