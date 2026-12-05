@@ -32,6 +32,7 @@ export default function Teachers({ c }) {
   const [sel, setSel] = useState(() => new Set());
   const [editing, setEditing] = useState(null);
   const [sending, setSending] = useState(null);
+  const [regSend, setRegSend] = useState(null); // new teachers: ask them to register their classes
 
   const r = c.round;
   const canSend = r?.status === 'open';
@@ -45,12 +46,13 @@ export default function Teachers({ c }) {
     if (!name.trim()) return setErr('نام را بنویسید.');
     if (!EMAIL.test(em)) return setErr('ایمیل درست نیست.');
     setBusy(true);
-    const { error } = await sb.from('q_teachers').insert({ full_name: name.trim(), email: em });
+    const { data, error } = await sb.from('q_teachers').insert({ full_name: name.trim(), email: em }).select('id');
     setBusy(false);
     if (error) return setErr(/duplicate|unique/i.test(error.message) ? 'این ایمیل قبلاً ثبت شده است.' : error.message);
     setName(''); setEmail('');
     notify('استاد اضافه شد');
     c.reload();
+    if (data?.length) setRegSend(data.map((x) => x.id));
   }
 
   async function addBulk() {
@@ -59,9 +61,10 @@ export default function Teachers({ c }) {
     const known = new Set(c.teachers.map((t) => t.email.toLowerCase()));
     const fresh = rows.filter((x, i) => !known.has(x.email) && rows.findIndex((y) => y.email === x.email) === i);
     setBusy(true);
-    const { error } = fresh.length ? await sb.from('q_teachers').insert(fresh) : { error: null };
+    const { data, error } = fresh.length ? await sb.from('q_teachers').insert(fresh).select('id') : { data: [], error: null };
     setBusy(false);
     if (error) return setErr(error.message);
+    if (data?.length) setRegSend(data.map((x) => x.id));
     setBulk(null);
     notify(`${fa(fresh.length)} استاد اضافه شد` + (rows.length - fresh.length ? ` · ${fa(rows.length - fresh.length)} تکراری` : '') + (bad.length ? ` · ${fa(bad.length)} سطر نادرست` : ''));
     c.reload();
@@ -110,6 +113,23 @@ export default function Teachers({ c }) {
         </div>
         <RoundPicker c={c} />
       </div>
+
+      {(() => {
+        // teachers who have no class yet: one click asks all of them to register their classes
+        const noClass = c.w ? c.teachers.filter((t) => t.active && !c.w.classes.some((x) => x.teacher_id === t.id && x.active)) : [];
+        if (!noClass.length || !c.w?.regReady) return null;
+        return (
+          <div className="card" style={{ borderColor: 'var(--gold)' }}>
+            <div className="row sp">
+              <div>
+                <h3>{fa(noClass.length)} استاد هنوز صنفی ندارند</h3>
+                <p className="muted small" style={{ margin: '4px 0 0' }}>{noClass.map((t) => t.full_name).join('، ')} — با یک ایمیل از آن‌ها بخواهید صنف‌ها و شاگردان‌شان را خودشان ثبت کنند.</p>
+              </div>
+              <button className="btn primary" onClick={() => setRegSend(noClass.map((t) => t.id))}><Icon name="mail" />درخواست ثبت صنف</button>
+            </div>
+          </div>
+        );
+      })()}
 
       <form className="card" onSubmit={add}>
         <div className="row sp"><h3>افزودن استاد</h3>
@@ -207,6 +227,11 @@ export default function Teachers({ c }) {
 
       {editing && <EditTeacher t={editing} c={c} onClose={() => setEditing(null)} />}
       {sending && <SendSheet c={c} teacherIds={sending} onClose={() => { setSending(null); setSel(new Set()); }} />}
+      {regSend && (
+        <SendSheet c={c} preview={{ action: 'preview_reg', teacher_ids: regSend }} send={{ action: 'send_reg', teacher_ids: regSend }}
+          note="استاد تازه: با این ایمیل، خودش صنف‌هایش را ثبت می‌کند (نام صنف، روزها، حضوری یا آنلاین، نام شاگردان). بعد شما در «صنف‌ها» تأیید می‌کنید. اگر نمی‌خواهید حالا بفرستید، این پنجره را ببندید."
+          onSent={c.reloadW} onClose={() => setRegSend(null)} />
+      )}
     </section>
   );
 }
