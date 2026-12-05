@@ -4,12 +4,18 @@ import { ATT, CloseButton, Icon, LevelPill, LEVELS, MODE, dayLabel, fa } from '.
 import { Denied } from './Denied.jsx';
 import LessonPicker from './LessonPicker.jsx';
 
+const DAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
+const toNum = (v) => {
+  const t = String(v ?? '').replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+  return t === '' ? null : Number(t);
+};
+
 // Teacher's weekly evaluation for one class day. Everything is a tap;
 // values start from the student's usual attendance and current level.
 export default function WeeklyForm({ token }) {
   const [state, setState] = useState({ loading: true });
   const [rows, setRows] = useState({});
-  const [cls, setCls] = useState({ lesson: '', rating: null, problems: [], problem_note: '', home_lesson: null, home_lesson_title: '' });
+  const [cls, setCls] = useState({ lesson: '', rating: null, problems: [], problem_note: '', home_lesson: null, home_lesson_title: '', home_students: '', home_days: [] });
   const [picking, setPicking] = useState(null); // شاگردی که سطحش در حال گزارش است، یا 'choose'
   const [bad, setBad] = useState(null);
   const [err, setErr] = useState(null);
@@ -31,7 +37,7 @@ export default function WeeklyForm({ token }) {
       }
       setRows(r);
       if (data.answer) {
-        setCls({ lesson: data.answer.lesson ?? '', rating: data.answer.rating, problems: data.answer.problems ?? [], problem_note: data.answer.problem_note ?? '', home_lesson: data.answer.home_lesson ?? null, home_lesson_title: data.answer.home_lesson_title ?? '' });
+        setCls({ lesson: data.answer.lesson ?? '', rating: data.answer.rating, problems: data.answer.problems ?? [], problem_note: data.answer.problem_note ?? '', home_lesson: data.answer.home_lesson ?? null, home_lesson_title: data.answer.home_lesson_title ?? '', home_students: data.answer.home_students ?? '', home_days: DAYS.filter((d) => (data.answer.home_days ?? []).includes(d)) });
       }
       setState({ f: data });
     });
@@ -92,7 +98,9 @@ export default function WeeklyForm({ token }) {
     });
     setBusy(true);
     const p_class = { lesson: cls.lesson || null, rating: cls.rating, problems: cls.problems, problem_note: cls.problems.length ? cls.problem_note || null : null,
-      home_lesson: cls.home_lesson, home_lesson_title: cls.home_lesson ? cls.home_lesson_title || null : null };
+      home_lesson: cls.home_lesson, home_lesson_title: cls.home_lesson ? cls.home_lesson_title || null : null,
+      home_students: cls.home_lesson ? toNum(cls.home_students) : null,
+      home_days: cls.home_lesson && cls.home_days.length ? cls.home_days : null };
     let { data, error } = await sb.rpc('w_submit_form', { p_token: token, p_class, p_evals: evals });
     // پایگاه داده‌ی قدیمی (پیش از فایل ۰۶) سطح را برای همه‌ی حاضران می‌خواهد:
     // بی‌صدا دوباره می‌فرستیم و برای شاگردانی که استاد سطح نداده، همان سطح قبلی‌شان را می‌گذاریم (مثل نسخه‌ی قبل)
@@ -255,13 +263,42 @@ export default function WeeklyForm({ token }) {
             {[[true, 'بلی'], [false, 'نخیر']].map(([v, t]) => (
               <button key={t} type="button" role="radio" aria-checked={cls.home_lesson === v} className={cls.home_lesson === v ? 'on' : ''}
                 style={{ '--sc': v ? 'var(--ok)' : 'var(--sec-u)' }}
-                onClick={() => setCls((c) => ({ ...c, home_lesson: c.home_lesson === v ? null : v }))}>{t}</button>
+                onClick={() => setCls((c) => {
+                  const next = { ...c, home_lesson: c.home_lesson === v ? null : v };
+                  // «بلی» for the first time: start from last time's students and days
+                  if (next.home_lesson === true && c.home_students === '' && !c.home_days.length && f.home_prev) {
+                    next.home_students = f.home_prev.students ?? '';
+                    next.home_days = f.home_prev.days ?? [];
+                  }
+                  return next;
+                })}>{t}</button>
             ))}
           </div>
           {cls.home_lesson === true && (
             <>
-              <div className="muted small">کدام درس را با فامیل خواندید؟</div>
-              <LessonPicker idp="h" value={cls.home_lesson_title} className={f.class.name} onChange={(v) => setCls((c) => ({ ...c, home_lesson_title: v }))} />
+              <div className="homestep">
+                <div className="muted small">کدام درس را با فامیل خواندید؟</div>
+                <LessonPicker idp="h" value={cls.home_lesson_title} className={f.class.name} onChange={(v) => setCls((c) => ({ ...c, home_lesson_title: v }))} />
+              </div>
+              <div className="homestep">
+                <div className="muted small">چند شاگرد در درس منزل دارید؟</div>
+                <input className="input" inputMode="numeric" style={{ maxWidth: 160 }} placeholder="مثلاً ۱۲" value={cls.home_students}
+                  onChange={(e) => { const v = e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '').slice(0, 4); setCls((c) => ({ ...c, home_students: v })); }} />
+              </div>
+              {cls.home_students !== '' && (
+                <div className="homestep">
+                  <div className="muted small">درس منزل در کدام روزها است؟</div>
+                  <div className="chips">
+                    {DAYS.map((d) => {
+                      const on = cls.home_days.includes(d);
+                      return (
+                        <button key={d} type="button" aria-pressed={on} className={'chip' + (on ? ' on' : '')}
+                          onClick={() => setCls((c) => ({ ...c, home_days: on ? c.home_days.filter((x) => x !== d) : DAYS.filter((x) => x === d || c.home_days.includes(x)) }))}>{d}</button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </>
           )}
         </div>

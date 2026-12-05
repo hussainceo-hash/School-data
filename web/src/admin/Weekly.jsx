@@ -268,6 +268,9 @@ function SessionDetail({ a, s, onClose }) {
           <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{fa(ans.rating)} از ۵</span></div>
           <div className="dbox"><span className="k">درس</span><span className="val" style={{ fontSize: 15 }}>{ans.lesson || '—'}</span></div>
           <div className="dbox"><span className="k">درس با فامیل</span><span className="val" style={{ fontSize: 15 }}>{ans.home_lesson == null ? '—' : ans.home_lesson ? `بلی${ans.home_lesson_title ? ' — ' + ans.home_lesson_title : ''}` : 'نخیر'}</span></div>
+          {ans.home_lesson && (ans.home_students != null || ans.home_days?.length > 0) && (
+            <div className="dbox"><span className="k">درس منزل: شاگردان و روزها</span><span className="val" style={{ fontSize: 15 }}>{ans.home_students != null ? `${fa(ans.home_students)} شاگرد` : '—'}{ans.home_days?.length ? ' · ' + ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'].filter((d) => ans.home_days.includes(d)).join('، ') : ''}</span></div>
+          )}
           <div className="dbox wide"><span className="k">مشکلات</span><span className="val" style={{ fontSize: 15 }}>{ans.problems?.length ? ans.problems.join('، ') : 'ندارد'}{ans.problem_note ? ` — ${ans.problem_note}` : ''}</span></div>
         </div>
       )}
