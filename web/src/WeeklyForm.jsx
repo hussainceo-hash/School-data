@@ -91,11 +91,17 @@ export default function WeeklyForm({ token }) {
         : { student_id: s.id, attendance: r.attendance, level: r.level ?? null, interested: r.interested ?? null, note: r.note || null };
     });
     setBusy(true);
-    const { data, error } = await sb.rpc('w_submit_form', {
-      p_token: token,
-      p_class: { lesson: cls.lesson || null, rating: cls.rating, problems: cls.problems, problem_note: cls.problems.length ? cls.problem_note || null : null },
-      p_evals: evals,
-    });
+    const p_class = { lesson: cls.lesson || null, rating: cls.rating, problems: cls.problems, problem_note: cls.problems.length ? cls.problem_note || null : null };
+    let { data, error } = await sb.rpc('w_submit_form', { p_token: token, p_class, p_evals: evals });
+    // پایگاه داده‌ی قدیمی (پیش از فایل ۰۶) سطح را برای همه‌ی حاضران می‌خواهد:
+    // بی‌صدا دوباره می‌فرستیم و برای شاگردانی که استاد سطح نداده، همان سطح قبلی‌شان را می‌گذاریم (مثل نسخه‌ی قبل)
+    if (error && /required:[0-9a-f-]{36}/.test(error.message)) {
+      const prev = new Map(f.students.map((s) => [s.id, s.level]));
+      const evals2 = evals.map((e) => (e.attendance !== 'absent' && e.level == null && prev.get(e.student_id)
+        ? { ...e, level: prev.get(e.student_id), interested: e.interested ?? true }
+        : e));
+      ({ data, error } = await sb.rpc('w_submit_form', { p_token: token, p_class, p_evals: evals2 }));
+    }
     setBusy(false);
     if (error) {
       if (/denied/.test(error.message)) return setState({ denied: true });
@@ -107,7 +113,7 @@ export default function WeeklyForm({ token }) {
           setPicking(m[2]);
           const st = f.students.find((x) => x.id === m[2]);
           document.getElementById('levels')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          return setErr(`فعلاً سطح «${st?.name || ''}» هم لازم است (پایگاه داده هنوز به‌روز نشده). لطفاً سطحش را انتخاب کنید.`);
+          return setErr(`«${st?.name || ''}» هنوز هیچ سطحی ندارد؛ فعلاً یک بار سطحش را انتخاب کنید.`);
         }
         document.getElementById('st-' + m[2])?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
