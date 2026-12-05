@@ -1,7 +1,32 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { sb } from './supabase.js';
 import { CloseButton, Icon, fa, fdate } from './ui.jsx';
 import { Denied } from './Denied.jsx';
+
+const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
+
+// Which questions the teacher sees right now. A question with show_if appears
+// only when the earlier answer matches (e.g. «بلی»), and follow-ups of the same
+// question open one at a time: the next one waits until the one before it is
+// answered (or is optional).
+export function shownQuestions(questions, values) {
+  const shown = [];
+  const on = new Set();
+  for (const q of questions) {
+    const c = q.show_if;
+    if (c) {
+      if (!on.has(c.q)) continue;
+      const pv = values[c.q];
+      const hit = Array.isArray(pv) ? pv.some((x) => c.in.includes(x)) : c.in.includes(pv);
+      if (!hit) continue;
+      const prev = shown[shown.length - 1];
+      if (prev && prev.show_if && prev.show_if.q === c.q && prev.required && isEmpty(values[prev.id])) continue;
+    }
+    shown.push(q);
+    on.add(q.id);
+  }
+  return shown;
+}
 
 // A teacher's page. The only thing it can do is call two database functions
 // with the token from the link; the database checks the token every time.
@@ -13,6 +38,7 @@ export default function Teacher({ token }) {
   const [err, setErr] = useState(null);
   const [bad, setBad] = useState(null);
   const [done, setDone] = useState(false);
+  const seen = useRef(null);
 
   useEffect(() => {
     let alive = true;
@@ -27,6 +53,25 @@ export default function Teacher({ token }) {
     });
     return () => { alive = false; };
   }, [token]);
+
+  const shown = state.form ? shownQuestions(state.form.questions, values) : [];
+  const shownKey = shown.map((q) => q.id).join(',');
+  // bring a newly opened follow-up question into view
+  useEffect(() => {
+    if (!state.form) return;
+    const ids = shownKey.split(',');
+    const prev = seen.current;
+    seen.current = new Set(ids);
+    if (!prev) return;
+    const fresh = ids.find((id) => id && !prev.has(id));
+    if (!fresh) return;
+    requestAnimationFrame(() => {
+      const el = document.getElementById('q-' + fresh);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 40) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  }, [shownKey, state.form]);
 
   if (state.loading) return <div className="denied">در حال بارگذاری…</div>;
   if (state.denied) return <Denied />;
@@ -59,17 +104,15 @@ export default function Teacher({ token }) {
     e.preventDefault();
     setErr(null);
     // friendly check first; the database checks again
-    for (const q of f.questions) {
-      const v = values[q.id];
-      const empty = v == null || v === '' || (Array.isArray(v) && v.length === 0);
-      if (q.required && empty) {
+    for (const q of shown) {
+      if (q.required && isEmpty(values[q.id])) {
         setBad(q.id);
         document.getElementById('q-' + q.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return setErr('لطفاً به سؤال‌های ستاره‌دار پاسخ دهید.');
       }
     }
     const payload = {};
-    for (const q of f.questions) {
+    for (const q of shown) {
       let v = values[q.id];
       if (v == null || v === '') continue;
       if (q.kind === 'number') {
@@ -113,8 +156,8 @@ export default function Teacher({ token }) {
           <div className="banner">پاسخ قبلی شما ثبت شده است ({fdate(f.answer.updated_at)}). اگر چیزی را تغییر دهید و دوباره بفرستید، پاسخ جدید جایگزین می‌شود.</div>
         )}
 
-        {f.questions.map((q, i) => (
-          <fieldset key={q.id} id={'q-' + q.id} className={'qblock' + (bad === q.id ? ' bad' : '')} style={{ margin: 0 }}>
+        {shown.map((q, i) => (
+          <fieldset key={q.id} id={'q-' + q.id} className={'qblock' + (q.show_if ? ' follow' : '') + (bad === q.id ? ' bad' : '')} style={{ margin: 0 }}>
             <legend style={{ display: 'contents' }}>
               <h3><span className="qn">{fa(i + 1)}</span>{q.prompt}{q.required && <span className="req" aria-label="الزامی">*</span>}</h3>
             </legend>

@@ -4,12 +4,28 @@ import { Icon, KIND, RoundPill, Sheet, fa, fdate, useUI } from '../ui.jsx';
 
 const SAMPLE = [
   { prompt: 'آیا در خانه صنف (درس منزل) دارید؟', kind: 'single', required: true, options: ['بلی', 'نخیر، ولی می‌خواهم', 'نخیر'] },
-  { prompt: 'اگر بلی، چند شاگرد دارید؟', kind: 'number', required: false, options: [] },
-  { prompt: 'صنف شما در کدام روزها است؟', kind: 'multi', required: false, options: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'] },
+  { prompt: 'چند شاگرد دارید؟', kind: 'number', required: true, options: [], show_if: { ref: 0, in: ['بلی'] } },
+  { prompt: 'صنف شما در کدام روزها است؟', kind: 'multi', required: false, show_if: { ref: 0, in: ['بلی'] }, options: ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'] },
 ];
 
 const uid = () => crypto.randomUUID();
-const norm = (q) => ({ id: q.id, prompt: q.prompt, kind: q.kind, required: q.required, options: [...(q.options || [])] });
+const norm = (q) => ({ id: q.id, prompt: q.prompt, kind: q.kind, required: q.required, options: [...(q.options || [])], show_if: q.show_if || null });
+
+// Give copied questions new ids and point their conditions at the new ids.
+// A sample condition names its parent by index (ref) instead of id.
+function remap(base) {
+  const ids = base.map(() => uid());
+  const old = new Map(base.map((q, i) => [q.id, ids[i]]));
+  return base.map((q, i) => {
+    const c = q.show_if;
+    let show_if = null;
+    if (c) {
+      const to = c.ref != null ? ids[c.ref] : old.get(c.q);
+      if (to) show_if = { q: to, in: c.in };
+    }
+    return { id: ids[i], prompt: q.prompt, kind: q.kind, required: q.required, options: q.options, show_if };
+  });
+}
 
 export default function Rounds({ c }) {
   const [creating, setCreating] = useState(false);
@@ -83,7 +99,17 @@ function RoundEditor({ c, r }) {
         if (new Set(options).size !== options.length) return setErr(`گزینه‌های سؤال ${fa(i + 1)} تکراری‌اند.`);
         if (options.length < 2) return setErr(`سؤال ${fa(i + 1)} حداقل دو گزینه لازم دارد.`);
       }
-      clean.push({ id: q.id, round_id: r.id, position: i + 1, prompt, kind: q.kind, required: q.required, options });
+      let show_if = null;
+      if (q.show_if) {
+        const pi = qs.findIndex((x) => x.id === q.show_if.q);
+        const par = qs[pi];
+        if (!par || pi >= i) return setErr(`شرط سؤال ${fa(i + 1)} باید به یک سؤالِ پیش از آن وصل باشد.`);
+        const opts = par.options.map((o) => o.trim());
+        const pick = q.show_if.in.filter((o) => opts.includes(o));
+        if (!pick.length) return setErr(`برای شرط سؤال ${fa(i + 1)} حداقل یک گزینه انتخاب کنید.`);
+        show_if = { q: par.id, in: pick };
+      }
+      clean.push({ id: q.id, round_id: r.id, position: i + 1, prompt, kind: q.kind, required: q.required, options, show_if });
     }
     setBusy(true);
     const e1 = (await sb.from('q_rounds').update({ title: title.trim(), intro: intro.trim() || null }).eq('id', r.id)).error;
@@ -93,6 +119,14 @@ function RoundEditor({ c, r }) {
       const removed = c.questions.filter((q) => !keep.includes(q.id)).map((q) => q.id);
       if (removed.length) e2 = (await sb.from('q_questions').delete().in('id', removed)).error;
       if (!e2 && clean.length) e2 = (await sb.from('q_questions').upsert(clean)).error;
+    } else if (!e1) {
+      // open or closed round: only the show-conditions can change
+      for (const q of clean) {
+        const was = c.questions.find((x) => x.id === q.id);
+        if (JSON.stringify(was?.show_if || null) === JSON.stringify(q.show_if)) continue;
+        e2 = (await sb.from('q_questions').update({ show_if: q.show_if }).eq('id', q.id)).error;
+        if (e2) break;
+      }
     }
     setBusy(false);
     if (e1 || e2) return setErr((e1 || e2).message);
@@ -153,7 +187,7 @@ function RoundEditor({ c, r }) {
         <label className="wide">متن مقدمه (در ایمیل و بالای فرم دیده می‌شود)<textarea value={intro} maxLength={2000} onChange={(e) => { setIntro(e.target.value); setDirty(true); }} placeholder="اختیاری" /></label>
       </div>
 
-      {!editable && <div className="banner">این دور {r.status === 'open' ? 'باز' : 'بسته'} است؛ برای اینکه پاسخ‌ها به‌هم نریزند، سؤال‌ها قفل‌اند. برای پرسش‌نامهٔ تازه، یک «دور جدید» بسازید (می‌توانید سؤال‌های همین دور را کپی کنید).</div>}
+      {!editable && <div className="banner">این دور {r.status === 'open' ? 'باز' : 'بسته'} است؛ برای اینکه پاسخ‌ها به‌هم نریزند، سؤال‌ها قفل‌اند (فقط «نمایش» هر سؤال را می‌توانید تغییر دهید). برای پرسش‌نامهٔ تازه، یک «دور جدید» بسازید (می‌توانید سؤال‌های همین دور را کپی کنید).</div>}
 
       {qs.map((q, i) => (
         <div key={q.id} className="qcard">
@@ -168,6 +202,7 @@ function RoundEditor({ c, r }) {
                 </select>
                 <label className="check small"><input type="checkbox" checked={q.required} disabled={!editable} onChange={(e) => upd(i, { required: e.target.checked })} />الزامی</label>
               </div>
+              <Cond qs={qs} i={i} q={q} upd={upd} />
               {(q.kind === 'single' || q.kind === 'multi') && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   {q.options.map((o, k) => (
@@ -208,6 +243,35 @@ function RoundEditor({ c, r }) {
   );
 }
 
+// «فقط وقتی نشان بده که…»: the question appears only after a chosen answer
+// to an earlier choice question. Can be changed even while the round is open.
+function Cond({ qs, i, q, upd }) {
+  const parents = qs.slice(0, i).map((x, k) => ({ x, k })).filter(({ x }) => (x.kind === 'single' || x.kind === 'multi') && x.options.some((o) => o.trim()));
+  if (!parents.length && !q.show_if) return null;
+  const c = q.show_if;
+  const par = c && qs.find((x) => x.id === c.q);
+  const setParent = (id) => {
+    if (!id) return upd(i, { show_if: null });
+    const p = qs.find((x) => x.id === id);
+    const first = p.options.map((o) => o.trim()).filter(Boolean)[0];
+    upd(i, { show_if: { q: id, in: first ? [first] : [] } });
+  };
+  const toggle = (o) => upd(i, { show_if: { ...c, in: c.in.includes(o) ? c.in.filter((x) => x !== o) : [...c.in, o] } });
+  return (
+    <div className="condrow small">
+      <span className="muted">نمایش:</span>
+      <select className="select" value={c?.q || ''} onChange={(e) => setParent(e.target.value)}>
+        <option value="">همیشه</option>
+        {parents.map(({ x, k }) => <option key={x.id} value={x.id}>فقط وقتی پاسخ سؤال {fa(k + 1)} این باشد…</option>)}
+      </select>
+      {par && par.options.map((o) => o.trim()).filter(Boolean).map((o) => (
+        <label key={o} className="check small"><input type="checkbox" checked={c.in.includes(o)} onChange={() => toggle(o)} />{o}</label>
+      ))}
+      {c && !par && <span className="err small" style={{ margin: 0 }}>سؤالِ شرط حذف شده؛ شرط را دوباره انتخاب کنید.</span>}
+    </div>
+  );
+}
+
 function NewRound({ c, onClose }) {
   const { notify } = useUI();
   const [title, setTitle] = useState('');
@@ -221,10 +285,10 @@ function NewRound({ c, onClose }) {
     setBusy(true);
     let base = [];
     let intro = null;
-    if (from === 'sample') base = SAMPLE;
+    if (from === 'sample') base = remap(SAMPLE);
     else if (from !== 'empty') {
-      const { data } = await sb.from('q_questions').select('prompt,kind,required,options').eq('round_id', from).order('position');
-      base = data || [];
+      const { data } = await sb.from('q_questions').select('id,prompt,kind,required,options,show_if').eq('round_id', from).order('position');
+      base = remap(data || []);
       intro = c.rounds.find((x) => x.id === from)?.intro ?? null;
     }
     const { data: round, error } = await sb.from('q_rounds').insert({ title: title.trim(), intro }).select().single();
