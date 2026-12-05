@@ -144,6 +144,11 @@ export default function WeeklyForm({ token }) {
         {f.late && <div className="banner">مهلت این ارزیابی گذشته است، ولی هنوز می‌توانید ثبتش کنید.</div>}
         {f.submitted_at && <div className="banner">این ارزیابی قبلاً ثبت شده؛ تغییرات شما جایگزین می‌شود.</div>}
 
+        <div className="classhead">
+          <span className="muted small">حاضری شاگردانِ صنف</span>
+          <b>{f.class.name}</b>
+          <span className="muted small">فقط شاگردان همین صنف اینجا هستند. هر صنف شما لینک جداگانهٔ خودش را دارد.</span>
+        </div>
         <div className="row sp small">
           <span className="muted">
             {fa(f.students.length)} شاگرد · <b style={{ color: 'var(--ok)' }}>{fa(counts.in_person)}</b> حضوری · <b style={{ color: 'var(--on)' }}>{fa(counts.online)}</b> آنلاین · <b style={{ color: 'var(--danger)' }}>{fa(counts.absent)}</b> غایب

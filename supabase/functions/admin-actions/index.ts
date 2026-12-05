@@ -178,7 +178,8 @@ type SessionRow = {
   } | null;
 };
 
-function renderWeekly(className: string, teacherName: string, dateStr: string, link: string, reminder: boolean, regLink = "") {
+// (the «new class?» question is at the end of the form itself, not in the email)
+function renderWeekly(className: string, teacherName: string, dateStr: string, link: string, reminder: boolean, _regLink = "") {
   const when = dayLabel(dateStr);
   const subject = reminder ? `یادآوری: ارزیابی ${className} — ${when}` : `ارزیابی هفته‌وار: ${className} — ${when}`;
   const lead = reminder
@@ -194,15 +195,10 @@ function renderWeekly(className: string, teacherName: string, dateStr: string, l
     <p style="margin:0 0 12px;line-height:1.9">سلام ${esc(teacherName)} عزیز،</p>
     <p style="margin:0 0 20px;line-height:1.9">${lead}</p>
     <p style="margin:0 0 22px;text-align:center"><a href="${esc(link)}" style="display:inline-block;background:#2f45c4;background:linear-gradient(135deg,#2f45c4,#5468e8);color:#ffffff;box-shadow:0 8px 20px -8px #2f45c4;font-weight:800;text-decoration:none;border-radius:12px;padding:12px 28px">ثبت ارزیابی</a></p>
-    ${regLink ? `<div style="margin:0 0 20px;padding:14px 16px;background:#f4f5f8;border-radius:14px">
-      <p style="margin:0 0 10px;font-weight:800">آیا صنف جدیدی شروع کرده‌اید؟</p>
-      <p style="margin:0"><a href="${esc(regLink)}" style="display:inline-block;background:#ffffff;border:1.5px solid #2f45c4;color:#2f45c4;font-weight:800;text-decoration:none;border-radius:10px;padding:8px 18px">بلی، ثبت صنف جدید</a>
-      <span style="color:#5d6470;font-size:12px;margin-right:8px">اگر نه، کاری لازم نیست.</span></p>
-    </div>` : ""}
     <p style="margin:0;color:#5d6470;font-size:12px;line-height:1.8">این لینک فقط برای همین صنف و همین جلسه است و فقط مخصوص شماست؛ لطفاً آن را برای کسی نفرستید.</p>
   </div>
 </div></body></html>`;
-  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\n${regLink ? `صنف جدیدی شروع کرده‌اید؟ ثبت صنف جدید:\n${regLink}\n\n` : ""}این لینک فقط مخصوص شماست.`;
+  const text = `سلام ${teacherName} عزیز،\n\n${lead}\n\n${className} — ${when}\n${link}\n\nاین لینک فقط مخصوص شماست.`;
   return { subject, html, text };
 }
 

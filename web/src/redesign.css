@@ -114,3 +114,5 @@ a{color:var(--gold)}
 .condrow .select{width:auto;max-width:100%}
 .homestep{display:flex;flex-direction:column;gap:8px;margin-top:12px;animation:qfollow .35s cubic-bezier(.2,.8,.2,1) both}
 @media (prefers-reduced-motion:reduce){.homestep{animation:none}}
+.classhead{display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:16px;background:color-mix(in srgb,var(--gold) 8%,var(--surface));border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line))}
+.classhead b{font-size:20px;color:var(--gold)}
