@@ -9,7 +9,7 @@ import LessonPicker from './LessonPicker.jsx';
 export default function WeeklyForm({ token }) {
   const [state, setState] = useState({ loading: true });
   const [rows, setRows] = useState({});
-  const [cls, setCls] = useState({ lesson: '', rating: null, problems: [], problem_note: '' });
+  const [cls, setCls] = useState({ lesson: '', rating: null, problems: [], problem_note: '', home_lesson: null, home_lesson_title: '' });
   const [picking, setPicking] = useState(null); // شاگردی که سطحش در حال گزارش است، یا 'choose'
   const [bad, setBad] = useState(null);
   const [err, setErr] = useState(null);
@@ -31,7 +31,7 @@ export default function WeeklyForm({ token }) {
       }
       setRows(r);
       if (data.answer) {
-        setCls({ lesson: data.answer.lesson ?? '', rating: data.answer.rating, problems: data.answer.problems ?? [], problem_note: data.answer.problem_note ?? '' });
+        setCls({ lesson: data.answer.lesson ?? '', rating: data.answer.rating, problems: data.answer.problems ?? [], problem_note: data.answer.problem_note ?? '', home_lesson: data.answer.home_lesson ?? null, home_lesson_title: data.answer.home_lesson_title ?? '' });
       }
       setState({ f: data });
     });
@@ -91,7 +91,8 @@ export default function WeeklyForm({ token }) {
         : { student_id: s.id, attendance: r.attendance, level: r.level ?? null, interested: r.interested ?? null, note: r.note || null };
     });
     setBusy(true);
-    const p_class = { lesson: cls.lesson || null, rating: cls.rating, problems: cls.problems, problem_note: cls.problems.length ? cls.problem_note || null : null };
+    const p_class = { lesson: cls.lesson || null, rating: cls.rating, problems: cls.problems, problem_note: cls.problems.length ? cls.problem_note || null : null,
+      home_lesson: cls.home_lesson, home_lesson_title: cls.home_lesson ? cls.home_lesson_title || null : null };
     let { data, error } = await sb.rpc('w_submit_form', { p_token: token, p_class, p_evals: evals });
     // پایگاه داده‌ی قدیمی (پیش از فایل ۰۶) سطح را برای همه‌ی حاضران می‌خواهد:
     // بی‌صدا دوباره می‌فرستیم و برای شاگردانی که استاد سطح نداده، همان سطح قبلی‌شان را می‌گذاریم (مثل نسخه‌ی قبل)
@@ -246,6 +247,23 @@ export default function WeeklyForm({ token }) {
         <div className="qblock">
           <h3>کدام درس را خواندید؟ <span className="muted small">(اختیاری)</span></h3>
           <LessonPicker value={cls.lesson} className={f.class.name} onChange={(v) => setCls((c) => ({ ...c, lesson: v }))} />
+        </div>
+
+        <div className="qblock" id="cls-home">
+          <h3>این هفته درس با فامیل داشتید؟ <span className="muted small">(اختیاری)</span></h3>
+          <div className="seg two" role="radiogroup" aria-label="درس با فامیل">
+            {[[true, 'بلی'], [false, 'نخیر']].map(([v, t]) => (
+              <button key={t} type="button" role="radio" aria-checked={cls.home_lesson === v} className={cls.home_lesson === v ? 'on' : ''}
+                style={{ '--sc': v ? 'var(--ok)' : 'var(--sec-u)' }}
+                onClick={() => setCls((c) => ({ ...c, home_lesson: c.home_lesson === v ? null : v }))}>{t}</button>
+            ))}
+          </div>
+          {cls.home_lesson === true && (
+            <>
+              <div className="muted small">کدام درس را با فامیل خواندید؟</div>
+              <LessonPicker idp="h" value={cls.home_lesson_title} className={f.class.name} onChange={(v) => setCls((c) => ({ ...c, home_lesson_title: v }))} />
+            </>
+          )}
         </div>
 
         <div className="qblock">

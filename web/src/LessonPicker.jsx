@@ -7,7 +7,7 @@ const SEP = ' · ';
 
 // Two steps on iPhone-style wheels: 1) the book, 2) the lesson title.
 // The answer is stored as one text, "book · title", in the same `lesson` field as before.
-export default function LessonPicker({ value, onChange, className }) {
+export default function LessonPicker({ value, onChange, className, idp = 'w' }) {
   const parsed = useMemo(() => {
     for (let b = 0; b < BOOKS.length; b++) {
       const pre = BOOKS[b].title + SEP;
@@ -48,14 +48,14 @@ export default function LessonPicker({ value, onChange, className }) {
       {step === 1 ? (
         <>
           <div className="muted small" style={{ textAlign: 'center' }}>۱. کتاب</div>
-          <Wheel id="wbook" label="کتاب" items={bookItems} index={bi} onChange={(i) => { setBi(i); setTi(0); }} />
+          <Wheel id={idp + "book"} label="کتاب" items={bookItems} index={bi} onChange={(i) => { setBi(i); setTi(0); }} />
           <div className="muted small" style={{ textAlign: 'center' }}>{BOOKS[bi].lessons.length.toLocaleString('fa-AF')} عنوان</div>
           <button type="button" className="btn primary" style={{ justifyContent: 'center' }} onClick={() => { setStep(2); pick(bi, ti); }}>بعدی ← عنوان درس</button>
         </>
       ) : (
         <>
           <div className="muted small" style={{ textAlign: 'center' }}>۲. عنوان درس · {BOOKS[bi].title}</div>
-          <Wheel id="wtitle" label="عنوان درس" items={titleItems} index={ti} onChange={(i) => { setTi(i); pick(bi, i); }} />
+          <Wheel id={idp + "title"} label="عنوان درس" items={titleItems} index={ti} onChange={(i) => { setTi(i); pick(bi, i); }} />
           {value && (
             <div className="wpick">
               <span>درس: {value}</span>

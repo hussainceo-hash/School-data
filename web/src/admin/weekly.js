@@ -19,7 +19,7 @@ export function useWeeklyData(weeks = 26) {
         selectAll(() => sb.from('w_sessions')
           .select('id,class_id,teacher_id,session_date,week_start,deadline,revoked_at,sent_at,opened_at,submitted_at,updated_at,reminded_at,email_error')
           .gte('week_start', from).order('session_date').order('id')),
-        selectAll(() => sb.from('w_session_answers').select('session_id,lesson,rating,problems,problem_note,w_sessions!inner(week_start)')
+        selectAll(() => sb.from('w_session_answers').select('session_id,lesson,rating,problems,problem_note,home_lesson,home_lesson_title,w_sessions!inner(week_start)')
           .gte('w_sessions.week_start', from).order('session_id')),
         selectAll(() => sb.from('w_evals').select('session_id,student_id,attendance,level,interested,note,w_sessions!inner(week_start)')
           .gte('w_sessions.week_start', from).order('session_id').order('student_id')),

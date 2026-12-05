@@ -267,6 +267,7 @@ function SessionDetail({ a, s, onClose }) {
         <div className="dgrid">
           <div className="dbox"><span className="k">نمرهٔ صنف</span><span className="val">{fa(ans.rating)} از ۵</span></div>
           <div className="dbox"><span className="k">درس</span><span className="val" style={{ fontSize: 15 }}>{ans.lesson || '—'}</span></div>
+          <div className="dbox"><span className="k">درس با فامیل</span><span className="val" style={{ fontSize: 15 }}>{ans.home_lesson == null ? '—' : ans.home_lesson ? `بلی${ans.home_lesson_title ? ' — ' + ans.home_lesson_title : ''}` : 'نخیر'}</span></div>
           <div className="dbox wide"><span className="k">مشکلات</span><span className="val" style={{ fontSize: 15 }}>{ans.problems?.length ? ans.problems.join('، ') : 'ندارد'}{ans.problem_note ? ` — ${ans.problem_note}` : ''}</span></div>
         </div>
       )}
