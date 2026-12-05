@@ -81,11 +81,14 @@ export default function Teachers({ c }) {
   }
 
   async function remove(t) {
-    const ok = await confirm({ title: 'حذف کامل', body: `«${t.full_name}» و هر لینک و پاسخی که دارد برای همیشه حذف شود؟`, ok: 'حذف شود', danger: true });
+    const n = c.w ? c.w.classes.filter((x) => x.teacher_id === t.id).length : 0;
+    const ok = await confirm({ title: 'حذف کامل استاد', body: `«${t.full_name}» و همهٔ لینک‌ها و پاسخ‌های پرسش‌نامه‌اش برای همیشه حذف شود؟${n ? ` ${fa(n)} صنفِ او حذف نمی‌شود و «بدون استاد» می‌ماند؛ در بخش «صنف‌ها» می‌توانید آن را به استاد دیگری بدهید یا حذف کنید.` : ''}`, ok: 'حذف شود', danger: true });
     if (!ok) return;
     const { error } = await sb.from('q_teachers').delete().eq('id', t.id);
     if (error) return notify('خطا: ' + error.message);
+    notify('استاد حذف شد');
     c.reload();
+    c.reloadW?.();
   }
 
   async function revoke(t) {
@@ -207,14 +210,10 @@ export default function Teachers({ c }) {
                           <button className="iconbtn danger" title="لغو لینک" aria-label="لغو لینک" onClick={() => revoke(t)}><Icon name="ban" /></button>
                         )}
                         <button className="iconbtn" title="ویرایش" aria-label="ویرایش" onClick={() => setEditing(t)}><Icon name="edit" /></button>
-                        {t.active ? (
-                          <button className="iconbtn danger" title="غیرفعال کردن" aria-label="غیرفعال کردن" onClick={() => setActive(t, false)}><Icon name="x" /></button>
-                        ) : (
-                          <>
-                            <button className="btn sm" onClick={() => setActive(t, true)}>فعال کردن</button>
-                            <button className="iconbtn danger" title="حذف کامل" aria-label="حذف کامل" onClick={() => remove(t)}><Icon name="trash" /></button>
-                          </>
-                        )}
+                        {t.active
+                          ? <button className="btn sm ghost" title="از فهرست کنار برود؛ پاسخ‌های قبلی می‌ماند" onClick={() => setActive(t, false)}>غیرفعال</button>
+                          : <button className="btn sm" onClick={() => setActive(t, true)}>فعال کردن</button>}
+                        <button className="iconbtn danger" title="حذف کامل استاد" aria-label="حذف کامل استاد" onClick={() => remove(t)}><Icon name="trash" /></button>
                       </div>
                     </td>
                   </tr>
