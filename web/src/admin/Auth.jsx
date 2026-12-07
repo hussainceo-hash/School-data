@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { sb } from '../supabase.js';
+import { linkExpired, sb } from '../supabase.js';
 import { Icon } from '../ui.jsx';
 
 const appUrl = () => window.location.origin + window.location.pathname;
@@ -10,7 +10,7 @@ export function Login() {
   const [mode, setMode] = useState('login');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
-  const [err, setErr] = useState(null);
+  const [err, setErr] = useState(linkExpired ? 'این لینک قبلاً باز شده یا کهنه است. «رمز را فراموش کرده‌اید؟» را بزنید و یک لینک تازه بخواهید.' : null);
 
   async function submit(e) {
     e.preventDefault();
@@ -57,7 +57,7 @@ export function Login() {
   );
 }
 
-export function SetPassword({ kind, onDone }) {
+export function SetPassword({ kind, tokenHash, onDone, onRestart }) {
   const [p1, setP1] = useState('');
   const [p2, setP2] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,6 +67,16 @@ export function SetPassword({ kind, onDone }) {
     if (p1.length < 8) return setErr('رمز باید حداقل ۸ نویسه باشد.');
     if (p1 !== p2) return setErr('دو رمز یکی نیستند.');
     setBusy(true);
+    if (tokenHash) {
+      // the email link's token is spent here, not when the link was opened
+      const { error: vErr } = await sb.auth.verifyOtp({ token_hash: tokenHash, type: kind });
+      if (vErr) {
+        setBusy(false);
+        return setErr(/expired|invalid/i.test(vErr.message)
+          ? 'این لینک کهنه شده یا قبلاً با آن رمز گذاشته شده است. یک لینک تازه بخواهید.'
+          : 'لینک کار نکرد: ' + vErr.message);
+      }
+    }
     const { error } = await sb.auth.updateUser({ password: p1 });
     setBusy(false);
     if (error) return setErr('رمز ذخیره نشد: ' + error.message);
@@ -85,6 +95,9 @@ export function SetPassword({ kind, onDone }) {
         </div>
         {err && <p className="err" role="alert">{err}</p>}
         <button className="btn primary big" disabled={busy} style={{ justifyContent: 'center' }}>{busy ? '…' : 'ذخیرهٔ رمز'}</button>
+        {tokenHash && onRestart && (
+          <button type="button" className="btn ghost sm" style={{ alignSelf: 'center', border: 'none' }} onClick={onRestart}>بازگشت به ورود</button>
+        )}
       </form>
     </div>
   );
