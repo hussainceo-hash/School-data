@@ -7,7 +7,6 @@ import Dashboard from './Dashboard.jsx';
 import Teachers from './Teachers.jsx';
 import Rounds from './Rounds.jsx';
 import Report from './Report.jsx';
-import Archive from './Archive.jsx';
 import Admins from './Admins.jsx';
 import Classes from './Classes.jsx';
 import Weekly from './Weekly.jsx';
@@ -94,7 +93,6 @@ const TABS = [
   ['teachers', 'استادان', 'users'],
   ['rounds', 'پرسش‌نامه‌ها', 'list'],
   ['report', 'گزارش پرسش‌نامه', 'chart'],
-  ['archive', 'آرشیو', 'archive'],
   ['admins', 'مدیران', 'shield'],
 ];
 
@@ -151,7 +149,6 @@ function Shell({ profile, isOwner }) {
       {ctx && tab === 'teachers' && <Teachers c={ctx} />}
       {ctx && tab === 'rounds' && <Rounds c={ctx} />}
       {ctx && tab === 'report' && <Report c={ctx} />}
-      {tab === 'archive' && <Archive />}
       {ctx && tab === 'admins' && <Admins c={ctx} />}
     </div>
   );
