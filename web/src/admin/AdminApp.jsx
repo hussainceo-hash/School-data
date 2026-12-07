@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { linkToken, sb } from '../supabase.js';
+import { linkExpired, linkToken, sb } from '../supabase.js';
 import { Icon, initial, selectAll } from '../ui.jsx';
 import { Denied } from '../Denied.jsx';
 import { Login, SetPassword } from './Auth.jsx';
@@ -20,7 +20,13 @@ export default function AdminApp({ showLogin, authLink }) {
   const [token, setToken] = useState(linkToken);
 
   useEffect(() => {
-    sb.auth.getSession().then(({ data }) => setSession(data.session ?? null));
+    sb.auth.getSession().then(({ data }) => {
+      setSession(data.session ?? null);
+      // A reset link opened a second time comes back as #error_code=otp_expired
+      // (the link is single-use). If the first open already signed this browser
+      // in, show the new-password form again instead of the panel.
+      if (linkExpired && data.session) setPwMode('recovery');
+    });
     const { data } = sb.auth.onAuthStateChange((ev, s) => {
       setSession(s ?? null);
       if (ev === 'PASSWORD_RECOVERY') setPwMode('recovery');
