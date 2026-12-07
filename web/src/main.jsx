@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import './theme.css';
 import './app.css';
 import './redesign.css';
-import { initialHash } from './supabase.js';
+import { initialHash, linkToken } from './supabase.js';
 import { Dust, UIProvider } from './ui.jsx';
 import Teacher from './Teacher.jsx';
 import WeeklyForm from './WeeklyForm.jsx';
@@ -32,7 +32,8 @@ function Root() {
     return () => removeEventListener('hashchange', on);
   }, []);
   // An invite or password-reset link from Supabase: let the admin choose a password.
-  const authLink = /type=(invite|recovery)/.test(initialHash) ? initialHash.match(/type=(invite|recovery)/)[1] : null;
+  const authLink = linkToken ? linkToken.type
+    : /type=(invite|recovery)/.test(initialHash) ? initialHash.match(/type=(invite|recovery)/)[1] : null;
   return (
     <UIProvider>
       <Dust />

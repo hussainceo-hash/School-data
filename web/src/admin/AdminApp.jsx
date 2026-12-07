@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { sb } from '../supabase.js';
+import { linkToken, sb } from '../supabase.js';
 import { Icon, initial, selectAll } from '../ui.jsx';
 import { Denied } from '../Denied.jsx';
 import { Login, SetPassword } from './Auth.jsx';
@@ -17,6 +17,7 @@ export default function AdminApp({ showLogin, authLink }) {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
   const [pwMode, setPwMode] = useState(authLink);
+  const [token, setToken] = useState(linkToken);
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setSession(data.session ?? null));
@@ -36,6 +37,12 @@ export default function AdminApp({ showLogin, authLink }) {
     return () => { alive = false; };
   }, [uid]);
 
+  // reset / invite link: show the new-password form first; the token is used on save
+  if (token) {
+    return <SetPassword kind={token.type} tokenHash={token.tokenHash}
+      onDone={() => { setToken(null); setPwMode(null); history.replaceState(null, '', location.pathname + '#admin'); }}
+      onRestart={() => { setToken(null); setPwMode(null); history.replaceState(null, '', location.pathname + '#admin'); }} />;
+  }
   if (session === undefined) return null;
   // not signed in: always offer the sign-in form (teachers never need this page; they use their own links)
   if (!session) return <Login />;
