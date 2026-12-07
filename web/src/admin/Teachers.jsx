@@ -105,6 +105,18 @@ export default function Teachers({ c }) {
   const pick = (fn) => setSel(new Set(list.filter((t) => t.active && fn(st(t))).map((t) => t.id)));
   const selected = [...sel].filter((id) => c.teachers.some((t) => t.id === id && t.active));
 
+  // class registration (05-register.sql): status per teacher, shown in the table
+  const classCount = (t) => (c.w ? c.w.classes.filter((x) => x.teacher_id === t.id && x.active && !x.pending).length : 0);
+  const regState = (t) => {
+    const l = c.w?.regLinks?.find((x) => x.teacher_id === t.id && x.sent_at); // newest first
+    if (!l) return { k: 'none', txt: 'ارسال‌نشده' };
+    if (l.used_at) return { k: 'used', txt: 'صنف ثبت کرد — منتظر تأیید', at: l.used_at };
+    if (l.revoked_at || new Date(l.expires_at) < new Date()) return { k: 'expired', txt: 'لینک منقضی شده' };
+    if (l.opened_at) return { k: 'opened', txt: 'باز کرد', at: l.opened_at };
+    return { k: 'sent', txt: 'ارسال شد', at: l.sent_at };
+  };
+  const regTodo = c.w?.regReady ? c.teachers.filter((t) => t.active && !classCount(t) && ['none', 'expired'].includes(regState(t).k)) : [];
+
   return (
     <section className="panel">
       <div className="corner" />
@@ -117,44 +129,12 @@ export default function Teachers({ c }) {
         <RoundPicker c={c} />
       </div>
 
-      {(() => {
-        // teachers who have no class yet: ask them to register their classes; shows what was already sent
-        const noClass = c.w ? c.teachers.filter((t) => t.active && !c.w.classes.some((x) => x.teacher_id === t.id && x.active)) : [];
-        if (!noClass.length || !c.w?.regReady) return null;
-        const last = (t) => c.w.regLinks.find((l) => l.teacher_id === t.id && l.sent_at); // newest first
-        const regState = (t) => {
-          const l = last(t);
-          if (!l) return { k: 'none', txt: 'ارسال‌نشده' };
-          if (l.used_at) return { k: 'used', txt: 'صنف ثبت کرد — منتظر تأیید شما در «صنف‌ها»' };
-          if (new Date(l.expires_at) < new Date() || l.revoked_at) return { k: 'expired', txt: 'لینک منقضی شده' };
-          if (l.opened_at) return { k: 'opened', txt: `باز کرد · ${fdatetime(l.opened_at)}` };
-          return { k: 'sent', txt: `ارسال شد · ${fdatetime(l.sent_at)}` };
-        };
-        const todo = noClass.filter((t) => ['none', 'expired'].includes(regState(t).k));
-        return (
-          <div className="card" style={{ borderColor: 'var(--gold)' }}>
-            <div className="row sp">
-              <div>
-                <h3>{fa(noClass.length)} استاد هنوز صنفی ندارند</h3>
-                <p className="muted small" style={{ margin: '4px 0 0' }}>با یک ایمیل از آن‌ها بخواهید صنف‌ها و شاگردان‌شان را خودشان ثبت کنند.</p>
-              </div>
-              {todo.length > 0 && <button className="btn primary" onClick={() => setRegSend(todo.map((t) => t.id))}><Icon name="mail" />ارسال به {fa(todo.length)} نفرِ باقی‌مانده</button>}
-            </div>
-            <div className="reglist">
-              {noClass.map((t) => {
-                const st = regState(t);
-                return (
-                  <div key={t.id} className="regrow">
-                    <b>{t.full_name}</b>
-                    <span className={'pill rg-' + st.k}>{st.txt}</span>
-                    {st.k !== 'none' && <button className="btn sm ghost" title="لینک تازه می‌رود؛ لینک قبلی از کار می‌افتد" onClick={() => setRegSend([t.id])}>ارسال دوباره</button>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })()}
+      {regTodo.length > 0 && (
+        <div className="card row sp" style={{ borderColor: 'var(--gold)' }}>
+          <span>{fa(regTodo.length)} استاد صنفی ندارند و هنوز لینک ثبت صنف نگرفته‌اند: <b>{regTodo.map((t) => t.full_name).join('، ')}</b></span>
+          <button className="btn primary sm" onClick={() => setRegSend(regTodo.map((t) => t.id))}><Icon name="mail" />درخواست ثبت صنف</button>
+        </div>
+      )}
 
       <form className="card" onSubmit={add}>
         <div className="row sp"><h3>افزودن استاد</h3>
@@ -209,7 +189,7 @@ export default function Teachers({ c }) {
             <thead>
               <tr>
                 {canSend && <th style={{ width: 36 }} aria-label="انتخاب" />}
-                <th>نام</th><th>ایمیل</th><th>وضعیت</th><th>آخرین ارسال</th><th />
+                <th>نام</th><th>ایمیل</th><th>صنف‌ها</th><th>پرسش‌نامه</th><th>آخرین ارسال</th><th />
               </tr>
             </thead>
             <tbody>
@@ -221,6 +201,19 @@ export default function Teachers({ c }) {
                     {canSend && <td>{t.active && <input type="checkbox" aria-label={'انتخاب ' + t.full_name} checked={sel.has(t.id)} onChange={() => toggle(t.id)} style={{ accentColor: 'var(--ember)' }} />}</td>}
                     <td><b>{t.full_name}</b>{!t.active && <span className="muted small"> (غیرفعال)</span>}</td>
                     <td className="ltr muted" style={{ textAlign: 'right' }}>{t.email}</td>
+                    <td className="small">{(() => {
+                      if (!t.active || !c.w) return null;
+                      const n = classCount(t);
+                      if (n) return <span>{fa(n)} صنف</span>;
+                      if (!c.w.regReady) return <span className="muted">—</span>;
+                      const st = regState(t);
+                      return (
+                        <div className="regcell">
+                          <span className={'pill rg-' + st.k} title={st.at ? fdatetime(st.at) : ''}>{st.txt}{st.at && <span className="muted"> · {fdatetime(st.at)}</span>}</span>
+                          <button className="linkbtn" onClick={() => setRegSend([t.id])}>{st.k === 'none' ? 'ارسال لینک ثبت صنف' : 'ارسال دوباره'}</button>
+                        </div>
+                      );
+                    })()}</td>
                     <td>{t.active && <StatusPill s={s} />}{inv?.email_error && <div className="err small ltr" title={inv.email_error}>{inv.email_error.slice(0, 60)}</div>}</td>
                     <td className="muted small">{fdatetime(inv?.sent_at)}</td>
                     <td>

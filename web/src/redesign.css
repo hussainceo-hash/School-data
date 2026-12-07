@@ -138,3 +138,6 @@ a{color:var(--gold)}
 .regrow b{min-width:9em}
 .regrow .btn{margin-inline-start:auto}
 .rg-none{--pc:var(--sec-u)}.rg-sent{--pc:var(--gold)}.rg-opened{--pc:var(--on)}.rg-used{--pc:var(--ok)}.rg-expired{--pc:var(--danger)}
+.regcell{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.regcell .pill{white-space:nowrap}
+.linkbtn{background:none;border:0;padding:0;color:var(--gold);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}
