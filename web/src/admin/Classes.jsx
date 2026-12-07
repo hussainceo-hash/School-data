@@ -10,7 +10,6 @@ export default function Classes({ c }) {
   const w = c.w;
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [askReg, setAskReg] = useState(false);
   const [regSend, setRegSend] = useState(null);
@@ -20,15 +19,6 @@ export default function Classes({ c }) {
   const list = w.classes.filter((x) => !x.pending && (showInactive || x.active));
   const pending = w.classes.filter((x) => x.pending);
   const open = w.classes.find((x) => x.id === openId);
-
-  async function importLegacy() {
-    setBusy(true);
-    const { data, error } = await sb.rpc('w_import_legacy');
-    setBusy(false);
-    if (error) return notify('خطا: ' + error.message);
-    notify(`${fa(data.classes)} صنف و ${fa(data.students)} شاگرد وارد شد`);
-    c.reloadW();
-  }
 
   return (
     <section className="panel">
@@ -40,7 +30,6 @@ export default function Classes({ c }) {
           <p className="plead">هر صنف: یک استاد، ۱ یا ۲ روز در هفته، حضوری یا آنلاین. ایمیل ارزیابی در همین روزها فرستاده می‌شود.</p>
         </div>
         <div className="row">
-          <button className="btn" disabled={busy} onClick={importLegacy} title="صنف‌ها و شاگردان نسخهٔ قبلی را یک بار وارد می‌کند؛ تکراری‌ها دوباره وارد نمی‌شوند"><Icon name="archive" />وارد کردن از نسخهٔ قبلی</button>
           {w.regReady && <button className="btn" onClick={() => setAskReg(true)}><Icon name="mail" />درخواست ثبت صنف از استادان</button>}
           <button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" />صنف جدید</button>
         </div>
