@@ -118,17 +118,39 @@ export default function Teachers({ c }) {
       </div>
 
       {(() => {
-        // teachers who have no class yet: one click asks all of them to register their classes
+        // teachers who have no class yet: ask them to register their classes; shows what was already sent
         const noClass = c.w ? c.teachers.filter((t) => t.active && !c.w.classes.some((x) => x.teacher_id === t.id && x.active)) : [];
         if (!noClass.length || !c.w?.regReady) return null;
+        const last = (t) => c.w.regLinks.find((l) => l.teacher_id === t.id && l.sent_at); // newest first
+        const regState = (t) => {
+          const l = last(t);
+          if (!l) return { k: 'none', txt: 'ارسال‌نشده' };
+          if (l.used_at) return { k: 'used', txt: 'صنف ثبت کرد — منتظر تأیید شما در «صنف‌ها»' };
+          if (new Date(l.expires_at) < new Date() || l.revoked_at) return { k: 'expired', txt: 'لینک منقضی شده' };
+          if (l.opened_at) return { k: 'opened', txt: `باز کرد · ${fdatetime(l.opened_at)}` };
+          return { k: 'sent', txt: `ارسال شد · ${fdatetime(l.sent_at)}` };
+        };
+        const todo = noClass.filter((t) => ['none', 'expired'].includes(regState(t).k));
         return (
           <div className="card" style={{ borderColor: 'var(--gold)' }}>
             <div className="row sp">
               <div>
                 <h3>{fa(noClass.length)} استاد هنوز صنفی ندارند</h3>
-                <p className="muted small" style={{ margin: '4px 0 0' }}>{noClass.map((t) => t.full_name).join('، ')} — با یک ایمیل از آن‌ها بخواهید صنف‌ها و شاگردان‌شان را خودشان ثبت کنند.</p>
+                <p className="muted small" style={{ margin: '4px 0 0' }}>با یک ایمیل از آن‌ها بخواهید صنف‌ها و شاگردان‌شان را خودشان ثبت کنند.</p>
               </div>
-              <button className="btn primary" onClick={() => setRegSend(noClass.map((t) => t.id))}><Icon name="mail" />درخواست ثبت صنف</button>
+              {todo.length > 0 && <button className="btn primary" onClick={() => setRegSend(todo.map((t) => t.id))}><Icon name="mail" />ارسال به {fa(todo.length)} نفرِ باقی‌مانده</button>}
+            </div>
+            <div className="reglist">
+              {noClass.map((t) => {
+                const st = regState(t);
+                return (
+                  <div key={t.id} className="regrow">
+                    <b>{t.full_name}</b>
+                    <span className={'pill rg-' + st.k}>{st.txt}</span>
+                    {st.k !== 'none' && <button className="btn sm ghost" title="لینک تازه می‌رود؛ لینک قبلی از کار می‌افتد" onClick={() => setRegSend([t.id])}>ارسال دوباره</button>}
+                  </div>
+                );
+              })}
             </div>
           </div>
         );

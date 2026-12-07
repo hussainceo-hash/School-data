@@ -132,4 +132,9 @@ a{color:var(--gold)}
 .lvline .select{width:auto;min-width:130px}
 .sumlist{display:flex;flex-direction:column;gap:6px}
 .sumrow{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;background:var(--surface-2)}
-.ws-not_held{--pc:var(--muted)}
+.ws-not_held{--pc:var(--sec-u)}
+.reglist{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.regrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 12px;border-radius:12px;background:var(--surface-2)}
+.regrow b{min-width:9em}
+.regrow .btn{margin-inline-start:auto}
+.rg-none{--pc:var(--sec-u)}.rg-sent{--pc:var(--gold)}.rg-opened{--pc:var(--on)}.rg-used{--pc:var(--ok)}.rg-expired{--pc:var(--danger)}
