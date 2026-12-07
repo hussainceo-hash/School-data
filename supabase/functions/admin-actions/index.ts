@@ -559,7 +559,7 @@ Deno.serve(async (req) => {
           await admin.auth.admin.updateUserById(prof.id, { ban_duration: "none" });
         } else {
           const { data: inv, error } = await admin.auth.admin.inviteUserByEmail(email, {
-            redirectTo: APP_URL.replace(/#.*$/, "") + "#admin",
+            redirectTo: APP_URL.replace(/#.*$/, ""),
           });
           if (error || !inv?.user) return fail("دعوت‌نامه فرستاده نشد: " + (error?.message ?? ""), 500);
           userId = inv.user.id;

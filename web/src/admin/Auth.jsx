@@ -20,7 +20,9 @@ export function Login() {
       if (error) setErr('ایمیل یا رمز درست نیست.');
     } else {
       // Same message whether or not the address exists.
-      await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() + '#admin' });
+      // No '#admin' here: Supabase appends '#access_token=...' to this URL, and a
+      // second '#' hides the token, so the link would land on the login form.
+      await sb.auth.resetPasswordForEmail(email.trim(), { redirectTo: appUrl() });
       setMsg('اگر این ایمیل مدیر باشد، لینک بازیابی رمز برایش فرستاده شد.');
     }
     setBusy(false);
