@@ -38,7 +38,8 @@ export default function AdminApp({ showLogin, authLink }) {
   }, [uid]);
 
   if (session === undefined) return null;
-  if (!session) return showLogin ? <Login /> : <Denied />;
+  // not signed in: always offer the sign-in form (teachers never need this page; they use their own links)
+  if (!session) return <Login />;
   if (profile === undefined) return <div className="denied">در حال بارگذاری…</div>;
   const isOwner = profile?.role === 'owner';
   const isAdmin = isOwner || (profile?.role === 'deputy' && profile?.status === 'approved');
