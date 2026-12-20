@@ -3,6 +3,7 @@ import { Donut, Icon, LEVELS, RoundPill, StatusPill, fa, fdate, pct, statusOf, w
 import { RoundPicker } from './AdminApp.jsx';
 import { analyse, sessStatus, weekClassStats } from './weekly.js';
 import { LevelStack } from './Weekly.jsx';
+import LinkStatus, { lastSentWeek } from './LinkStatus.jsx';
 
 export function roundCounts(c) {
   const active = c.teachers.filter((t) => t.active);
@@ -34,6 +35,7 @@ export default function Dashboard({ c }) {
           {c.w && <p className="plead">{weekLabel(c.w.thisWeek)}</p>}
         </div>
       </div>
+      {c.w && <LinkStatus c={c} week={lastSentWeek(c.w)} />}
       <WeekSummary c={c} />
 
       <div className="row sp" style={{ marginTop: 8 }}>

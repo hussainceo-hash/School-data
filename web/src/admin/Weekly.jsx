@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { sb } from '../supabase.js';
 import { ATT, DAYS, Icon, LEVELS, LevelPill, MODE, Sheet, addDays, dayLabel, fa, fdatetime, pct, useUI, weekLabel } from '../ui.jsx';
 import SendSheet from './SendSheet.jsx';
+import LinkStatus from './LinkStatus.jsx';
 import { WSTATUS, analyse, reportStatus, sessStatus, weekClassStats } from './weekly.js';
 
 export function LevelStack({ lv }) {
@@ -122,6 +123,8 @@ export default function Weekly({ c }) {
           <button className="iconbtn" aria-label="هفتهٔ بعد" disabled={week >= addDays(w.thisWeek, 7)} onClick={() => { setWs(addDays(week, 7)); setSel(new Set()); }}><Icon name="next" /></button>
         </div>
       </div>
+
+      <LinkStatus c={c} week={week} />
 
       {/* automation */}
       <div className="card" style={{ borderColor: st.auto_send ? 'var(--ok)' : 'var(--gold)' }}>
