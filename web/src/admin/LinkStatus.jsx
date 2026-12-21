@@ -47,6 +47,11 @@ export default function LinkStatus({ c, week }) {
     return week <= w.thisWeek && !r?.submitted_at && (!r || new Date(r.deadline).getTime() + grace > Date.now());
   };
 
+  // this week, before the automatic send: say when the links will go out
+  const st = w.settings || {};
+  const sendDay = addDays(week, st.report_dow ?? 5);
+  const notYet = st.auto_send && week === w.thisWeek && w.today <= sendDay && groups.none.length === list.length;
+
   function open(ids, kind) {
     setSheet({
       preview: { action: 'preview_reports', teacher_ids: ids, week_start: week, kind },
@@ -68,8 +73,9 @@ export default function LinkStatus({ c, week }) {
           const err = (t) => reps.get(t.id)?.email_error && !reps.get(t.id)?.sent_at;
           return (
             <div key={b.k} className="box" style={{ '--pc': b.color }}>
-              <div className="h"><Icon name={b.icon} />{b.label}</div>
+              <div className="h"><Icon name={b.icon} />{b.k === 'none' && notYet ? 'هنوز نرفته' : b.label}</div>
               <div className="n">{fa(ts.length)}</div>
+              {b.k === 'none' && notYet && <span className="muted small">ارسال خودکار: {dayLabel(sendDay)}، ساعت {fa(st.send_hour ?? 18)}:۰۰</span>}
               {ts.length === 0 ? <span className="muted small">—</span> : (
                 <ul>
                   {ts.map((t) => (
