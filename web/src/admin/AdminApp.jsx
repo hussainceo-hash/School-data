@@ -5,8 +5,7 @@ import { Denied } from '../Denied.jsx';
 import { Login, SetPassword } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
 import Teachers from './Teachers.jsx';
-import Rounds from './Rounds.jsx';
-import Report from './Report.jsx';
+import Survey from './Survey.jsx';
 import Admins from './Admins.jsx';
 import Classes from './Classes.jsx';
 import Weekly from './Weekly.jsx';
@@ -104,8 +103,7 @@ const TABS = [
   ['progress', 'پیشرفت شاگردان', 'up'],
   ['classes', 'صنف‌ها', 'book'],
   ['teachers', 'استادان', 'users'],
-  ['rounds', 'پرسش‌نامه‌ها', 'list'],
-  ['report', 'گزارش پرسش‌نامه', 'chart'],
+  ['survey', 'پرسش‌نامه', 'list'],
   ['admins', 'مدیران', 'shield'],
 ];
 
@@ -113,6 +111,13 @@ function Shell({ profile, isOwner }) {
   const { d, error, reload } = useAdminData();
   const { w, err: wErr, reload: reloadW } = useWeeklyData();
   const [tab, setTab] = useState('dash');
+  const [sview, setSview] = useState('questions');
+  // older links to 'rounds' / 'report' open the matching part of the questionnaire tab
+  const go = useCallback((t, sub) => {
+    const part = t === 'rounds' ? 'questions' : t === 'report' ? 'answers' : t === 'survey' ? sub : null;
+    if (part) setSview(part);
+    setTab(part ? 'survey' : t);
+  }, []);
   const [roundId, setRoundId] = useState(null);
 
   // default round: the newest open one, else the newest
@@ -129,8 +134,8 @@ function Shell({ profile, isOwner }) {
     const invByTeacher = new Map(d.invitations.filter((i) => i.round_id === roundId).map((i) => [i.teacher_id, i]));
     const ansByInv = new Map(d.answers.map((a) => [a.invitation_id, a]));
     const questions = d.questions.filter((q) => q.round_id === roundId);
-    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go: setTab, profile, isOwner, w, wErr, reloadW };
-  }, [d, roundId, reload, profile, isOwner, w, wErr, reloadW]);
+    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go, profile, isOwner, w, wErr, reloadW };
+  }, [d, roundId, reload, go, profile, isOwner, w, wErr, reloadW]);
 
   return (
     <div className="app">
@@ -160,8 +165,7 @@ function Shell({ profile, isOwner }) {
       {ctx && tab === 'classes' && <Classes c={ctx} />}
       {wErr && ['weekly', 'progress', 'classes'].includes(tab) && <div className="banner">خطا: {wErr}. اسکریپت <b>03-weekly.sql</b> را اجرا کنید.</div>}
       {ctx && tab === 'teachers' && <Teachers c={ctx} />}
-      {ctx && tab === 'rounds' && <Rounds c={ctx} />}
-      {ctx && tab === 'report' && <Report c={ctx} />}
+      {ctx && tab === 'survey' && <Survey c={ctx} view={sview} setView={setSview} />}
       {ctx && tab === 'admins' && <Admins c={ctx} />}
     </div>
   );

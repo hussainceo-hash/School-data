@@ -193,3 +193,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl input.input,.tbl select.select{padding:6px 8px}
 @media (max-width:420px){ .seg.levels button .t{font-size:10px} }
 a{color:var(--ember)}
+
+/* weekly report links: four boxes (LinkStatus.jsx) */
+.lstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lstat .box{border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));background:color-mix(in srgb,var(--pc) 6%,var(--surface));border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lstat .box .h{display:flex;align-items:center;gap:6px;color:var(--pc);font-weight:600;font-size:14px}
+.lstat .box .h svg{width:18px;height:18px;flex:none}
+.lstat .box .n{font-size:36px;line-height:1.1;font-weight:700;color:var(--pc)}
+.lstat .box ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.7;max-height:210px;overflow:auto}
+.lstat .box .btn{margin-top:auto;align-self:flex-start}
+.lstat .tag-err{color:var(--danger);font-size:12px}
+@media (max-width:760px){.lstat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* questionnaire tab: three parts (Survey.jsx) */
+.subtabs{display:flex;flex-wrap:wrap;gap:4px;padding:5px;margin:0 0 14px;width:max-content;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.subtabs button{border:0;background:transparent;border-radius:10px;padding:9px 18px;font:inherit;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.subtabs button:hover{color:var(--fg)}
+.subtabs button[aria-current="true"]{background:var(--tile,var(--ink));color:#fff}
