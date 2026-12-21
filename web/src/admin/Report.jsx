@@ -1,9 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Donut, Icon, PALETTE, RoundPill, StatusPill, fa, fdate, fdatetime, pct, statusOf } from '../ui.jsx';
 import { RoundPicker } from './AdminApp.jsx';
-import { roundCounts } from './Dashboard.jsx';
 
 /* ---------- numbers behind the report ---------- */
+export function roundCounts(c) {
+  const active = c.teachers.filter((t) => t.active);
+  const counts = { none: 0, error: 0, revoked: 0, sent: 0, opened: 0, answered: 0 };
+  for (const t of active) counts[statusOf(c.invByTeacher.get(t.id))]++;
+  const invited = active.length - counts.none;
+  return { active, counts, invited };
+}
+
 function useReport(c) {
   return useMemo(() => {
     const { active, counts, invited } = roundCounts(c);

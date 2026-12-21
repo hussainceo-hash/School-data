@@ -175,7 +175,7 @@ function RoundEditor({ c, r }) {
         <div className="row"><h3 style={{ fontSize: 20 }}>ویرایش دور</h3><RoundPill s={r.status} /></div>
         <div className="row">
           {r.status === 'draft' && <button className="btn primary sm" onClick={() => setStatus('open')}><Icon name="check" />باز کردن دور</button>}
-          {r.status === 'open' && <button className="btn primary sm" onClick={() => c.go('teachers')}><Icon name="send" />فرستادن لینک‌ها</button>}
+          {r.status === 'open' && <button className="btn primary sm" onClick={() => c.go('survey', 'send')}><Icon name="send" />فرستادن لینک‌ها</button>}
           {r.status === 'open' && <button className="btn danger sm" onClick={() => setStatus('closed')}><Icon name="lock" />بستن دور</button>}
           {r.status === 'closed' && <button className="btn sm" onClick={() => setStatus('open')}>باز کردن دوباره</button>}
           <button className="iconbtn danger" title="حذف دور" aria-label="حذف دور" onClick={removeRound}><Icon name="trash" /></button>
