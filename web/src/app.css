@@ -5,9 +5,8 @@
 
 /* ---------- page panel (same skin as a slide, but grows with content) ---------- */
 .panel{position:relative;overflow:hidden;border-radius:22px;border:1px solid var(--line);
-  background:radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ember) 12%,transparent),transparent 60%),
-             radial-gradient(50% 70% at 0% 100%,color-mix(in srgb,var(--gold) 8%,transparent),transparent 70%),var(--slide);
-  box-shadow:0 30px 70px -40px rgba(90,45,10,.35);padding:26px 28px;display:flex;flex-direction:column;gap:18px;
+  background:var(--slide);
+  padding:26px 28px;display:flex;flex-direction:column;gap:18px;
   animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .panel .corner{width:180px;height:6px}
 .phead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap}
@@ -23,17 +22,6 @@
 .grow1{flex:1;min-width:0}
 .muted{color:var(--muted)}
 .small{font-size:13px}
-
-/* ---------- top bar ---------- */
-.topbar{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
-.brand .logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(135deg,var(--ember),var(--gold));color:var(--ink);font-family:var(--f-disp);font-size:24px}
-.brand b{font-family:var(--f-disp);font-weight:400;font-size:24px;line-height:1}
-.brand small{display:block;color:var(--muted);font-size:12px}
-.tabs{order:3;flex-basis:100%;min-width:0;display:flex;flex-wrap:wrap;gap:6px;padding:2px}
-.tabs .thumb{font-size:14px;padding:8px 14px;font-weight:700}
-.who{display:flex;align-items:center;gap:8px}
-.who .avatar{width:36px;height:36px;min-width:36px;min-height:36px;font-size:18px;border-radius:11px}
 
 /* ---------- stat cards ---------- */
 .kpis.k4{grid-template-columns:repeat(4,1fr);gap:12px}
@@ -103,8 +91,8 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 /* ---------- centred cover pages (sign-in, thanks, denied) ---------- */
 .center-page{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
 .cover-card{position:relative;overflow:hidden;width:100%;max-width:460px;border-radius:26px;border:1px solid var(--line);
-  background:radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ember) 14%,transparent),transparent 60%),var(--slide);
-  box-shadow:0 30px 70px -40px rgba(90,45,10,.35);padding:34px 28px;display:flex;flex-direction:column;gap:16px;text-align:center;animation:sheet .45s cubic-bezier(.2,.8,.2,1)}
+  background:var(--slide);
+  padding:34px 28px;display:flex;flex-direction:column;gap:16px;text-align:center;animation:sheet .45s cubic-bezier(.2,.8,.2,1)}
 .cover-card .orb{position:absolute;width:300px;aspect-ratio:1;border-radius:50%;left:-120px;top:-140px;border:1px dashed color-mix(in srgb,var(--gold) 40%,transparent);animation:orbit 60s linear infinite;pointer-events:none}
 .cover-card .orb::after{content:"";position:absolute;top:12%;left:12%;width:10px;aspect-ratio:1;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold)}
 .cover-card h1{margin:0;font-family:var(--f-disp);font-weight:400;font-size:44px;line-height:1.15}
@@ -141,7 +129,6 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
   .ptitle{font-size:30px}
   .numstats{grid-template-columns:repeat(2,1fr)}
   .optbars .secrow{grid-template-columns:7em 1fr auto}
-  .topbar .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
   .tblwrap .tbl{min-width:640px}
   .deckwrap .stage .slide{width:100%}
   .deckwrap .donutwrap{grid-template-columns:1fr!important;justify-items:center}
@@ -193,3 +180,20 @@ table.tbl{width:100%;border-collapse:collapse;font-size:14px}
 .tbl input.input,.tbl select.select{padding:6px 8px}
 @media (max-width:420px){ .seg.levels button .t{font-size:10px} }
 a{color:var(--ember)}
+
+/* weekly report links: four boxes (LinkStatus.jsx) */
+.lstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.lstat .box{border:1px solid color-mix(in srgb,var(--pc) 35%,var(--line));background:color-mix(in srgb,var(--pc) 6%,var(--surface));border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.lstat .box .h{display:flex;align-items:center;gap:6px;color:var(--pc);font-weight:600;font-size:14px}
+.lstat .box .h svg{width:18px;height:18px;flex:none}
+.lstat .box .n{font-size:36px;line-height:1.1;font-weight:700;color:var(--pc)}
+.lstat .box ul{list-style:none;margin:0;padding:0;font-size:14px;line-height:1.7;max-height:210px;overflow:auto}
+.lstat .box .btn{margin-top:auto;align-self:flex-start}
+.lstat .tag-err{color:var(--danger);font-size:12px}
+@media (max-width:760px){.lstat{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* questionnaire tab: three parts (Survey.jsx) */
+.subtabs{display:flex;flex-wrap:wrap;gap:4px;padding:4px;margin:0;width:max-content;max-width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.subtabs button{border:0;background:transparent;border-radius:10px;padding:7px 18px;font:inherit;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.subtabs button:hover{color:var(--fg)}
+.subtabs button[aria-current="true"]{background:var(--navy);color:#fff}

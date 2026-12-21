@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { sb } from '../supabase.js';
 import { addDays, selectAll, weekStartOf } from '../ui.jsx';
 
@@ -39,41 +39,39 @@ export function useWeeklyData(weeks = 26) {
     }
   }, [weeks]);
   useEffect(() => { load(); }, [load]);
-  // fresh data whenever the admin comes back to this tab/window
-  useEffect(() => {
-    const onVis = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('focus', onVis);
-    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
-  }, [load]);
+  useRefreshOnReturn(load);
   return { w, err, reload: load };
+}
+
+// Fresh data whenever the admin comes back to this tab/window. The browser
+// fires two events for one return, so a second call within 5 seconds is skipped.
+export function useRefreshOnReturn(load) {
+  const last = useRef(0);
+  useEffect(() => {
+    const on = () => {
+      if (document.visibilityState !== 'visible' || Date.now() - last.current < 5000) return;
+      last.current = Date.now();
+      load();
+    };
+    document.addEventListener('visibilitychange', on);
+    window.addEventListener('focus', on);
+    return () => { document.removeEventListener('visibilitychange', on); window.removeEventListener('focus', on); };
+  }, [load]);
 }
 
 /* ---------- session status ---------- */
 export const WSTATUS = {
   upcoming: 'روز صنف نرسیده',
-  unsent: 'ارسال‌نشده',
+  unsent: 'لینک نرفته',
   error: 'خطای ایمیل',
   revoked: 'لینک لغوشده',
-  sent: 'ارسال‌شده',
-  opened: 'باز کرده',
-  done: 'ثبت به‌موقع',
-  late_done: 'ثبت با تأخیر',
-  late: 'دیر — ثبت نشده',
+  sent: 'باز نکرده',
+  opened: 'باز کرده، جواب نداده',
+  done: 'جواب داده',
+  late_done: 'جواب با تأخیر',
+  late: 'مهلت گذشته',
   not_held: 'برگزار نشد',
 };
-export function sessStatus(s, today) {
-  const now = Date.now();
-  if (s.held === false) return 'not_held';
-  if (s.submitted_at) return new Date(s.submitted_at) > new Date(s.deadline) ? 'late_done' : 'done';
-  if (now > new Date(s.deadline).getTime()) return 'late';
-  if (s.revoked_at) return 'revoked';
-  if (s.email_error && !s.sent_at) return 'error';
-  if (s.opened_at) return 'opened';
-  if (s.sent_at) return 'sent';
-  return s.session_date > today ? 'upcoming' : 'unsent';
-}
-
 /* ---------- indexes + analysis ---------- */
 export function analyse(w, teachers) {
   const classById = new Map(w.classes.map((c) => [c.id, c]));
@@ -142,23 +140,7 @@ export function analyse(w, teachers) {
   }
   absentStreak.sort((a, b) => b.streak - a.streak);
 
-  // teachers: on time / late / missing (only sessions whose deadline passed or that were submitted)
-  const punctual = new Map();
-  for (const s of w.sessions) {
-    const c = classById.get(s.class_id);
-    const tid = s.teacher_id || c?.teacher_id;
-    if (!tid) continue;
-    const st = sessStatus(s, w.today);
-    const p = punctual.get(tid) || { teacher: teacherById.get(tid), on: 0, late: 0, missing: 0, open: 0 };
-    if (st === 'done' || (st === 'not_held' && new Date(s.submitted_at) <= new Date(s.deadline))) p.on++;
-    else if (st === 'not_held') p.late++;
-    else if (st === 'late_done') p.late++;
-    else if (st === 'late') p.missing++;
-    else if (!['upcoming'].includes(st)) p.open++;
-    punctual.set(tid, p);
-  }
-
-  return { classById, studentById, teacherById, sessionById, answerBySession, evalsBySession, evalsByStudent, weekList, series, absentStreak, dropped, readyMentors, punctual: [...punctual.values()].filter((p) => p.teacher) };
+  return { classById, studentById, teacherById, sessionById, answerBySession, evalsBySession, evalsByStudent, weekList, series, absentStreak, dropped, readyMentors };
 }
 
 /* per class, for one week */
@@ -195,4 +177,17 @@ export function reportStatus(r) {
   if (r.opened_at) return 'opened';
   if (r.sent_at) return 'sent';
   return 'unsent';
+}
+
+/* how each teacher has kept up with the weekly reports: Map teacher_id → {on, late, missing, open} */
+export function reportRecords(w) {
+  const out = new Map();
+  for (const r of w.reports) {
+    if (!r.submitted_at && (!r.sent_at || r.revoked_at)) continue;
+    const p = out.get(r.teacher_id) || { on: 0, late: 0, missing: 0, open: 0 };
+    const st = reportStatus(r);
+    p[st === 'done' ? 'on' : st === 'late_done' ? 'late' : st === 'late' ? 'missing' : 'open']++;
+    out.set(r.teacher_id, p);
+  }
+  return out;
 }

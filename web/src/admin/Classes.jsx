@@ -1,64 +1,66 @@
 import { useEffect, useState } from 'react';
 import { sb } from '../supabase.js';
-import { DAYS, Icon, LEVELS, LevelPill, MODE, Sheet, fa, fdatetime, useUI } from '../ui.jsx';
+import { DAYS, Icon, LEVELS, LevelPill, MODE, Menu, Page, Sheet, fa, fdatetime, useUI } from '../ui.jsx';
 import SendSheet from './SendSheet.jsx';
 
 const uid = () => crypto.randomUUID();
 
 export default function Classes({ c }) {
-  const { notify } = useUI();
   const w = c.w;
   const [openId, setOpenId] = useState(null);
   const [creating, setCreating] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
   const [askReg, setAskReg] = useState(false);
   const [regSend, setRegSend] = useState(null);
+  const [q, setQ] = useState('');
 
-  if (!w) return <section className="panel"><p className="muted">در حال بارگذاری…</p></section>;
   const teacherName = (id) => c.teachers.find((t) => t.id === id)?.full_name;
-  const list = w.classes.filter((x) => !x.pending && (showInactive || x.active));
+  const all = w.classes.filter((x) => !x.pending);
+  const list = all.filter((x) => (showInactive || x.active) && (!q.trim() || x.name.includes(q.trim()) || teacherName(x.teacher_id)?.includes(q.trim())));
   const pending = w.classes.filter((x) => x.pending);
   const open = w.classes.find((x) => x.id === openId);
 
   return (
-    <section className="panel">
-      <div className="corner" />
-      <div className="phead">
-        <div>
-          <div className="kicker">صنف‌ها</div>
-          <h1 className="ptitle">صنف‌ها و شاگردان</h1>
-          <p className="plead">هر صنف: یک استاد، ۱ یا ۲ روز در هفته، حضوری یا آنلاین. ایمیل ارزیابی در همین روزها فرستاده می‌شود.</p>
-        </div>
-        <div className="row">
-          {w.regReady && <button className="btn" onClick={() => setAskReg(true)}><Icon name="mail" />درخواست ثبت صنف از استادان</button>}
-          <button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" />صنف جدید</button>
-        </div>
-      </div>
-      {!w.regReady && <div className="banner">برای اینکه استادان خودشان صنف ثبت کنند، اسکریپت <b>05-register.sql</b> را در Supabase اجرا کنید.</div>}
-
+    <Page title="صنف‌ها" lead={`${fa(all.filter((x) => x.active).length)} صنف فعال. روی نام صنف بزنید تا روزها و شاگردان را ویرایش کنید.`}
+      actions={<>
+        {w.regReady && <button className="btn" onClick={() => setAskReg(true)}><Icon name="mail" />درخواست از استادان</button>}
+        <button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" />صنف جدید</button>
+      </>}>
+      {!w.regReady && <div className="banner">برای اینکه استادان خودشان صنف ثبت کنند، فایل <b>05-register.sql</b> را در پایگاه داده اجرا کنید.</div>}
       {pending.length > 0 && <Pending c={c} list={pending} onOpen={setOpenId} />}
 
-      {list.length === 0 ? (
-        <div className="emptybox"><strong>هنوز صنفی نیست</strong>«صنف جدید» بسازید یا صنف‌های نسخهٔ قبلی را وارد کنید.</div>
+      {all.length === 0 ? (
+        <div className="emptybox"><strong>هنوز صنفی نیست</strong>با «درخواست از استادان» لینک ثبت بفرستید تا خودشان صنف‌هایشان را بنویسند، یا «صنف جدید» بسازید.</div>
       ) : (
-        <div className="tiles" style={{ '--cols': 4 }}>
-          {list.map((x) => {
-            const st = w.students.filter((s) => s.class_id === x.id && s.active);
-            const missing = !x.teacher_id || !x.days.length;
-            return (
-              <button key={x.id} className="tile" onClick={() => setOpenId(x.id)}
-                style={{ '--sc': x.mode === 'online' ? 'var(--on)' : 'var(--sec-m)', fontSize: 14, padding: '14px 14px 12px', borderRadius: 16, opacity: x.active ? 1 : 0.5, outline: x.id === openId ? '2px solid var(--gold)' : 'none' }}>
-                <div className="tn"><span className="pill" style={{ '--pc': x.mode === 'online' ? 'var(--on)' : 'var(--sec-m)' }}>{MODE[x.mode]}</span><b style={{ fontSize: 28 }}>{fa(st.length)}</b></div>
-                <div className="tt" style={{ fontSize: 16 }}>{x.name}</div>
-                <div className="ln"><Icon name="users" />{teacherName(x.teacher_id) || <span className="tm no">بدون استاد</span>}</div>
-                <div className="ln"><Icon name="clock" />{x.days.length ? x.days.map((d) => DAYS[d]).join('، ') : <span className="tm no">روز تعیین نشده</span>}</div>
-                {missing && x.active && <div className="small" style={{ color: 'var(--warn)' }}>برای ارسال خودکار، استاد و روز لازم است</div>}
-              </button>
-            );
-          })}
-        </div>
+        <>
+          <div className="tools">
+            <input className="input" placeholder="جستجوی صنف یا استاد" aria-label="جستجوی صنف یا استاد" value={q} onChange={(e) => setQ(e.target.value)} />
+            {all.some((x) => !x.active) && <label className="check small"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />غیرفعال‌ها هم</label>}
+            <span className="muted small end">{fa(list.length)} صنف</span>
+          </div>
+          {list.length === 0 ? <div className="emptybox">صنفی با این جستجو پیدا نشد.</div> : (
+            <div className="tblwrap">
+              <table className="tbl">
+                <thead><tr><th>صنف</th><th>استاد</th><th className="mh">روزها</th><th className="mh">شکل</th><th>شاگردان</th></tr></thead>
+                <tbody>
+                  {list.map((x) => {
+                    const n = w.students.filter((s) => s.class_id === x.id && s.active).length;
+                    return (
+                      <tr key={x.id} style={x.active ? undefined : { opacity: 0.55 }}>
+                        <td><button className="namebtn" onClick={() => setOpenId(x.id)}>{x.name}</button>{!x.active && <span className="muted small"> (غیرفعال)</span>}</td>
+                        <td>{teacherName(x.teacher_id) || <span style={{ color: 'var(--warn)' }}>بدون استاد</span>}</td>
+                        <td className="mh">{x.days.length ? x.days.map((d) => DAYS[d]).join('، ') : <span className="muted">—</span>}</td>
+                        <td className="mh">{MODE[x.mode]}</td>
+                        <td>{n ? fa(n) : <span style={{ color: 'var(--warn)' }}>ثبت نشده</span>}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </>
       )}
-      <label className="check small"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />نمایش صنف‌های غیرفعال</label>
 
       {open && <ClassEditor key={open.id} c={c} cls={open} onClose={() => setOpenId(null)} />}
       {askReg && <RegPicker c={c} onClose={() => setAskReg(false)} onNext={(ids) => { setAskReg(false); setRegSend(ids); }} />}
@@ -68,7 +70,7 @@ export default function Classes({ c }) {
           onSent={c.reloadW} onClose={() => setRegSend(null)} />
       )}
       {creating && <NewClass c={c} onClose={(id) => { setCreating(false); if (id) setOpenId(id); }} />}
-    </section>
+    </Page>
   );
 }
 
@@ -147,6 +149,11 @@ function ClassEditor({ c, cls, onClose }) {
     setDirty(true);
   };
 
+  async function leave() {
+    if (dirty && !(await confirm({ title: 'تغییرات ذخیره نشده', body: 'اگر ببندید، تغییرات این صنف از بین می‌رود.', ok: 'بستن بدون ذخیره', danger: true }))) return;
+    onClose();
+  }
+
   async function save() {
     setErr(null);
     if (!v.name.trim()) return setErr('نام صنف را بنویسید.');
@@ -196,13 +203,13 @@ function ClassEditor({ c, cls, onClose }) {
   }
 
   return (
-    <div className="card" style={{ gap: 14 }}>
+    <Sheet onClose={leave} wide="xl" label="ویرایش صنف">
       <div className="row sp">
-        <h3 style={{ fontSize: 20 }}>{cls.name}</h3>
+        <h2>{cls.name}</h2>
         <div className="row">
           <label className="check small"><input type="checkbox" checked={v.active} onChange={(e) => setField({ active: e.target.checked })} />فعال</label>
           <button className="iconbtn danger" title="حذف صنف" aria-label="حذف صنف" onClick={removeClass}><Icon name="trash" /></button>
-          <button className="iconbtn" title="بستن" aria-label="بستن" onClick={onClose}><Icon name="x" /></button>
+          <button className="iconbtn" title="بستن" aria-label="بستن" onClick={leave}><Icon name="x" /></button>
         </div>
       </div>
       <ClassFields c={c} v={v} set={setField} />
@@ -247,7 +254,7 @@ function ClassEditor({ c, cls, onClose }) {
                       </div>
                     ) : <span className="muted small">—</span>}
                   </td>
-                  <td><input type="checkbox" aria-label="فعال" checked={r.active} onChange={(e) => upd(r.id, { active: e.target.checked })} style={{ accentColor: 'var(--ember)' }} /></td>
+                  <td><input type="checkbox" aria-label="فعال" checked={r.active} onChange={(e) => upd(r.id, { active: e.target.checked })} style={{ accentColor: 'var(--gold)' }} /></td>
                   <td><button className="iconbtn danger" aria-label="حذف شاگرد" onClick={() => removeStudent(r)}><Icon name="trash" /></button></td>
                 </tr>
               ))}
@@ -255,13 +262,13 @@ function ClassEditor({ c, cls, onClose }) {
           </table>
         </div>
       )}
-      <p className="muted small" style={{ margin: 0 }}>سطح بعد از هر ارزیابی خودبه‌خود به‌روز می‌شود. اینجا فقط برای شروع یا اصلاح است. <LevelPill n={5} /> یعنی شاگردی که خودش شاگرد دارد.</p>
+      <p className="muted small" style={{ margin: 0 }}>سطح بعد از هر گزارش استاد خودبه‌خود به‌روز می‌شود. اینجا فقط برای شروع یا اصلاح است. <LevelPill n={5} /> یعنی شاگردی که خودش شاگرد دارد.</p>
       {err && <p className="err" role="alert">{err}</p>}
       <div className="actions">
-        <span className="muted small">{dirty ? 'تغییرات ذخیره نشده‌اند' : ''}</span>
+        <button className="btn ghost" onClick={leave}>{dirty ? 'انصراف' : 'بستن'}</button>
         <button className="btn primary" disabled={busy || !dirty} onClick={save}>{busy ? '…' : 'ذخیره'}</button>
       </div>
-    </div>
+    </Sheet>
   );
 }
 
@@ -282,9 +289,9 @@ function Pending({ c, list, onOpen }) {
     c.reloadW();
   }
   return (
-    <div className="card" style={{ borderColor: 'var(--gold)' }}>
-      <h3>ثبت‌شده توسط استادان — در انتظار تأیید <span className="muted">({fa(list.length)})</span></h3>
-      <p className="muted small" style={{ margin: 0 }}>تا تأیید نکنید، این صنف‌ها ایمیل ارزیابی نمی‌گیرند. قبل از تأیید می‌توانید با «بررسی» نام، روزها و شاگردان را اصلاح کنید.</p>
+    <div className="card attn">
+      <h3>در انتظار تأیید شما <span className="muted">({fa(list.length)})</span></h3>
+      <p className="muted small" style={{ margin: 0 }}>این صنف‌ها را استادان ثبت کرده‌اند. تا تأیید نکنید، در گزارش هفته‌وار نمی‌آیند.</p>
       <div className="tblwrap">
         <table className="tbl">
           <thead><tr><th>صنف</th><th>استاد</th><th>روزها</th><th>شکل</th><th>شاگردان</th><th>ثبت</th><th /></tr></thead>
@@ -300,8 +307,10 @@ function Pending({ c, list, onOpen }) {
                 <td>
                   <div className="row" style={{ flexWrap: 'nowrap' }}>
                     <button className="btn sm primary" onClick={() => approve(x)}><Icon name="check" />تأیید</button>
-                    <button className="btn sm" onClick={() => onOpen(x.id)}><Icon name="edit" />بررسی</button>
-                    <button className="iconbtn danger" title="رد و حذف" aria-label="رد و حذف" onClick={() => reject(x)}><Icon name="trash" /></button>
+                    <Menu label={'کارهای ' + x.name} items={[
+                      { label: 'دیدن و ویرایش', icon: 'edit', onClick: () => onOpen(x.id) },
+                      { label: 'رد و حذف', icon: 'trash', danger: true, onClick: () => reject(x) },
+                    ]} />
                   </div>
                 </td>
               </tr>
@@ -335,11 +344,11 @@ function RegPicker({ c, onClose, onNext }) {
       {active.length === 0 ? <div className="emptybox">اول در «استادان» نام و ایمیل استادان را وارد کنید.</div> : (
         <div className="tblwrap">
           <table className="tbl">
-            <thead><tr><th><input type="checkbox" aria-label="همه" checked={sel.size === active.length} onChange={() => setSel(sel.size === active.length ? new Set() : new Set(active.map((t) => t.id)))} style={{ accentColor: 'var(--ember)' }} /></th><th>استاد</th><th>صنف‌ها</th><th>آخرین درخواست</th></tr></thead>
+            <thead><tr><th><input type="checkbox" aria-label="همه" checked={sel.size === active.length} onChange={() => setSel(sel.size === active.length ? new Set() : new Set(active.map((t) => t.id)))} style={{ accentColor: 'var(--gold)' }} /></th><th>استاد</th><th>صنف‌ها</th><th>آخرین درخواست</th></tr></thead>
             <tbody>
               {active.map((t) => (
                 <tr key={t.id} onClick={() => toggle(t.id)} style={{ cursor: 'pointer' }}>
-                  <td><input type="checkbox" aria-label={t.full_name} checked={sel.has(t.id)} onChange={() => toggle(t.id)} onClick={(e) => e.stopPropagation()} style={{ accentColor: 'var(--ember)' }} /></td>
+                  <td><input type="checkbox" aria-label={t.full_name} checked={sel.has(t.id)} onChange={() => toggle(t.id)} onClick={(e) => e.stopPropagation()} style={{ accentColor: 'var(--gold)' }} /></td>
                   <td><b>{t.full_name}</b><div className="muted small ltr">{t.email}</div></td>
                   <td>{fa(classCount(t.id))}</td>
                   <td className="small">{status(lastLink(t.id))} {lastLink(t.id)?.sent_at && <span className="muted">{fdatetime(lastLink(t.id).sent_at)}</span>}</td>

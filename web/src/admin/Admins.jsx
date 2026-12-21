@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sb } from '../supabase.js';
-import { Icon, initial, useUI } from '../ui.jsx';
-import { ChangePassword } from './Auth.jsx';
+import { Icon, Loading, Page, initial, useUI } from '../ui.jsx';
 import { callAdmin } from './SendSheet.jsx';
 
 export default function Admins({ c }) {
@@ -13,7 +12,7 @@ export default function Admins({ c }) {
   const [err, setErr] = useState(null);
 
   const load = () => sb.from('profiles').select('id,email,full_name,role,status').in('role', ['owner', 'deputy'])
-    .then(({ data }) => setAdmins(data || []));
+    .then(({ data, error }) => { setAdmins(data || []); if (error) notify('خطا: ' + error.message); });
   useEffect(() => { load(); }, []);
 
   const deputy = admins?.find((a) => a.role === 'deputy');
@@ -46,33 +45,21 @@ export default function Admins({ c }) {
   }
 
   return (
-    <section className="panel">
-      <div className="corner" />
-      <div className="phead">
-        <div>
-          <div className="kicker">مدیران</div>
-          <h1 className="ptitle">چه کسی وارد بخش مدیریت می‌شود</h1>
-          <p className="plead">فقط دو نفر: مدیر اصلی و یک معاون. هر دو همه‌چیز را می‌بینند؛ تعیین یا حذف معاون فقط با مدیر اصلی است.</p>
-        </div>
-      </div>
-
-      <div className="people" style={{ gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 12 }}>
-        {(admins || []).map((a) => (
-          <div key={a.id} className="person" style={{ padding: 14, gap: 8, borderRadius: 16 }}>
-            <header>
-              <div className="avatar" style={{ width: 44, height: 44, fontSize: 22, borderRadius: 13 }}>{initial(a.full_name || a.email)}</div>
-              <div className="grow1">
-                <h4 style={{ fontSize: 16 }}>{a.full_name || a.email}</h4>
-                <div className="m ltr" style={{ fontSize: 13, textAlign: 'right' }}>{a.email}</div>
+    <Page title="مدیران و صلاحیت‌ها" lead="دو نفر وارد این بخش می‌شوند: مدیر اصلی و یک معاون. هر دو همه‌چیز را می‌بینند؛ تعیین یا حذف معاون فقط با مدیر اصلی است.">
+      {!admins ? <Loading /> : (
+        <div className="card" style={{ gap: 0 }}>
+          {admins.map((a) => (
+            <div key={a.id} className="setrow">
+              <div className="avatar" aria-hidden="true">{initial(a.full_name || a.email)}</div>
+              <div className="tx">
+                <b><span className={a.full_name ? undefined : 'ltr'}>{a.full_name || a.email}</span> <span className="pill" style={{ '--pc': a.role === 'owner' ? 'var(--gold)' : 'var(--on)' }}>{a.role === 'owner' ? 'مدیر اصلی' : 'معاون'}</span></b>
+                {a.full_name && <span className="ltr" style={{ textAlign: 'right' }}>{a.email}</span>}
               </div>
-              <span className="pill" style={{ '--pc': a.role === 'owner' ? 'var(--ember)' : 'var(--on)' }}>{a.role === 'owner' ? 'مدیر اصلی' : 'معاون'}</span>
-            </header>
-            {c.isOwner && a.role === 'deputy' && (
-              <button className="btn danger sm" style={{ alignSelf: 'flex-start' }} onClick={() => remove(a)}><Icon name="trash" />حذف معاون</button>
-            )}
-          </div>
-        ))}
-      </div>
+              {c.isOwner && a.role === 'deputy' && <button className="btn danger sm" onClick={() => remove(a)}><Icon name="trash" />حذف معاون</button>}
+            </div>
+          ))}
+        </div>
+      )}
 
       {c.isOwner && !deputy && admins && (
         <form className="card" onSubmit={add}>
@@ -86,8 +73,6 @@ export default function Admins({ c }) {
           {err && <p className="err">{err}</p>}
         </form>
       )}
-
-      <ChangePassword />
-    </section>
+    </Page>
   );
 }

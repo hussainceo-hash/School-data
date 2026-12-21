@@ -1,21 +1,26 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { linkExpired, linkToken, sb } from '../supabase.js';
-import { Icon, initial, selectAll } from '../ui.jsx';
-import { Denied } from '../Denied.jsx';
+import { Icon, Loading, fa, initial, selectAll } from '../ui.jsx';
+import { Denied, Offline } from '../Denied.jsx';
 import { Login, SetPassword } from './Auth.jsx';
 import Dashboard from './Dashboard.jsx';
 import Teachers from './Teachers.jsx';
-import Rounds from './Rounds.jsx';
-import Report from './Report.jsx';
+import Survey from './Survey.jsx';
 import Admins from './Admins.jsx';
 import Classes from './Classes.jsx';
 import Weekly from './Weekly.jsx';
 import Progress from './Progress.jsx';
-import { useWeeklyData } from './weekly.js';
+import Monthly from './Monthly.jsx';
+import Present from './Present.jsx';
+import Students from './Students.jsx';
+import Automation from './Automation.jsx';
+import Settings from './Settings.jsx';
+import { useRefreshOnReturn, useWeeklyData } from './weekly.js';
 
 export default function AdminApp({ showLogin, authLink }) {
   const [session, setSession] = useState(undefined);
   const [profile, setProfile] = useState(undefined);
+  const [failed, setFailed] = useState(false); // the profile could not be read (no internet): not the same as "no access"
   const [pwMode, setPwMode] = useState(authLink);
   const [token, setToken] = useState(linkToken);
 
@@ -39,7 +44,7 @@ export default function AdminApp({ showLogin, authLink }) {
     if (!uid) { setProfile(undefined); return; }
     let alive = true;
     sb.from('profiles').select('id,email,full_name,role,status').eq('id', uid).maybeSingle()
-      .then(({ data }) => { if (alive) setProfile(data ?? null); });
+      .then(({ data, error }) => { if (!alive) return; setFailed(!!error); if (!error) setProfile(data ?? null); });
     return () => { alive = false; };
   }, [uid]);
 
@@ -52,6 +57,7 @@ export default function AdminApp({ showLogin, authLink }) {
   if (session === undefined) return null;
   // not signed in: always offer the sign-in form (teachers never need this page; they use their own links)
   if (!session) return <Login />;
+  if (failed && !profile) return <Offline />;
   if (profile === undefined) return <div className="denied">در حال بارگذاری…</div>;
   const isOwner = profile?.role === 'owner';
   const isAdmin = isOwner || (profile?.role === 'deputy' && profile?.status === 'approved');
@@ -88,39 +94,75 @@ function useAdminData() {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
-  // fresh data whenever the admin comes back to this tab/window
-  useEffect(() => {
-    const onVis = () => { if (document.visibilityState === 'visible') load(); };
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('focus', onVis);
-    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
-  }, [load]);
+  useRefreshOnReturn(load);
   return { d, error, reload: load };
 }
 
-const TABS = [
-  ['dash', 'داشبورد', 'home'],
-  ['weekly', 'ارزیابی هفته', 'clock'],
-  ['progress', 'پیشرفت شاگردان', 'up'],
-  ['classes', 'صنف‌ها', 'book'],
-  ['teachers', 'استادان', 'users'],
-  ['rounds', 'پرسش‌نامه‌ها', 'list'],
-  ['report', 'گزارش پرسش‌نامه', 'chart'],
-  ['admins', 'مدیران', 'shield'],
+/* ---------- sidebar ---------- */
+const NAV = [
+  ['نمای کلی', [['dash', 'داشبورد', 'home']]],
+  ['گزارش‌دهی', [
+    ['weekly', 'گزارش‌های هفته‌وار', 'clock'],
+    ['monthly', 'گزارش‌های ماهوار', 'calendar'],
+    ['present', 'مرکز ارائهٔ گزارش‌ها', 'screen'],
+    ['progress', 'پیشرفت شاگردان', 'chart'],
+  ]],
+  ['مدیریت آموزشی', [
+    ['teachers', 'استادان', 'users'],
+    ['students', 'شاگردان', 'cap'],
+    ['classes', 'صنف‌ها', 'book'],
+  ]],
+  ['اتوماسیون', [['automation', 'مدیریت اتوماسیون', 'bolt']]],
+  ['پرسش‌نامه‌ها', [['survey', 'پرسش‌نامه‌ها', 'list']]],
+  ['تنظیمات', [
+    ['admins', 'مدیران و صلاحیت‌ها', 'shield'],
+    ['settings', 'تنظیمات سیستم', 'gear'],
+  ]],
 ];
+const LABEL = Object.fromEntries(NAV.flatMap(([, l]) => l.map(([id, label]) => [id, label])));
+const PAGES = {
+  dash: Dashboard, weekly: Weekly, monthly: Monthly, present: Present, progress: Progress, teachers: Teachers,
+  students: Students, classes: Classes, automation: Automation, survey: Survey, admins: Admins, settings: Settings,
+};
+
+// The open page lives in the address (#admin/students, #admin/survey/send), so the
+// browser's back button and a refresh keep the place. Teacher links (#t= #w= #k= #r=) are untouched.
+function readPlace() {
+  const m = window.location.hash.match(/^#admin\/([a-z]+)(?:\/([\w-]+))?$/);
+  return m && PAGES[m[1]] ? { page: m[1], sub: m[2] || null } : { page: 'dash', sub: null };
+}
+const placeHash = (page, sub) => `#admin/${page}${sub ? '/' + sub : ''}`;
 
 function Shell({ profile, isOwner }) {
   const { d, error, reload } = useAdminData();
   const { w, err: wErr, reload: reloadW } = useWeeklyData();
-  const [tab, setTab] = useState('dash');
+  const [{ page, sub }, setPlace] = useState(readPlace);
+  const [open, setOpen] = useState(false); // phone: drawer
+  const [mini, setMini] = useState(() => { try { return localStorage.getItem('side') === 'mini'; } catch { return false; } });
   const [roundId, setRoundId] = useState(null);
+
+  useEffect(() => {
+    const on = () => { setPlace(readPlace()); setOpen(false); window.scrollTo(0, 0); };
+    addEventListener('hashchange', on);
+    return () => removeEventListener('hashchange', on);
+  }, []);
+  useEffect(() => { document.title = `${LABEL[page]} — مرکز آموزشی`; }, [page]);
+  useEffect(() => { try { localStorage.setItem('side', mini ? 'mini' : 'full'); } catch { /* private window */ } }, [mini]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
+    addEventListener('keydown', k);
+    return () => removeEventListener('keydown', k);
+  }, [open]);
+
+  const go = useCallback((p, s) => { window.location.hash = placeHash(p, s); }, []);
 
   // default round: the newest open one, else the newest
   useEffect(() => {
     if (!d) return;
     if (roundId && d.rounds.some((r) => r.id === roundId)) return;
-    const open = d.rounds.find((r) => r.status === 'open');
-    setRoundId((open || d.rounds[0])?.id ?? null);
+    const first = d.rounds.find((r) => r.status === 'open');
+    setRoundId((first || d.rounds[0])?.id ?? null);
   }, [d, roundId]);
 
   const ctx = useMemo(() => {
@@ -129,40 +171,53 @@ function Shell({ profile, isOwner }) {
     const invByTeacher = new Map(d.invitations.filter((i) => i.round_id === roundId).map((i) => [i.teacher_id, i]));
     const ansByInv = new Map(d.answers.map((a) => [a.invitation_id, a]));
     const questions = d.questions.filter((q) => q.round_id === roundId);
-    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go: setTab, profile, isOwner, w, wErr, reloadW };
-  }, [d, roundId, reload, profile, isOwner, w, wErr, reloadW]);
+    return { ...d, round, roundId, setRoundId, invByTeacher, ansByInv, questions, reload, go, profile, isOwner, w, wErr, reloadW };
+  }, [d, roundId, reload, go, profile, isOwner, w, wErr, reloadW]);
+
+  const pending = w ? w.classes.filter((x) => x.pending).length : 0;
+  const Current = PAGES[page];
+  const needsWeekly = !['survey', 'admins'].includes(page);
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <div className="brand">
-          <div className="logo">آ</div>
-          <div><b>مرکز آموزشی</b><small>ارزیابی صنف‌ها</small></div>
+    <div className={'shell' + (mini ? ' mini' : '') + (open ? ' open' : '')}>
+      <aside className="side" aria-label="منوی اصلی">
+        <div className="top">
+          <div className="mark" aria-hidden="true">آ</div>
+          <div><b>مرکز آموزشی</b><small>گزارش و ارزیابی</small></div>
+          <button className="sidebtn collapse" title={mini ? 'باز کردن منو' : 'جمع کردن منو'} aria-label={mini ? 'باز کردن منو' : 'جمع کردن منو'} onClick={() => setMini(!mini)}><Icon name="panel" /></button>
         </div>
-        <nav className="tabs" aria-label="بخش‌ها">
-          {TABS.map(([id, label, icon]) => (
-            <button key={id} className="thumb" aria-current={tab === id} onClick={() => setTab(id)}>
-              <Icon name={icon} size={15} style={{ verticalAlign: '-2px', marginLeft: 6 }} />{label}
-            </button>
+        <nav>
+          {NAV.map(([group, items]) => (
+            <div className="grp" key={group}>
+              <span>{group}</span>
+              {items.map(([id, label, icon]) => (
+                <a key={id} className="it" href={placeHash(id)} title={mini ? label : undefined} aria-label={label} aria-current={page === id ? 'page' : undefined} onClick={() => setOpen(false)}>
+                  <Icon name={icon} /><span className="lbl">{label}</span>
+                  {id === 'classes' && pending > 0 && <span className="cnt" title="در انتظار تأیید">{fa(pending)}</span>}
+                </a>
+              ))}
+            </div>
           ))}
         </nav>
-        <div className="who">
-          <div className="avatar" title={profile.email}>{initial(profile.full_name || profile.email)}</div>
-          <button className="navbtn" title="خروج" aria-label="خروج" onClick={() => sb.auth.signOut()}><Icon name="logout" size={16} /></button>
+        <div className="foot">
+          <div className="avatar" aria-hidden="true">{initial(profile.full_name || profile.email)}</div>
+          <div className="nm"><b title={profile.email} dir="auto">{profile.full_name || profile.email}</b>{isOwner ? 'مدیر اصلی' : 'معاون'}</div>
+          <button className="sidebtn" title="خروج" aria-label="خروج" onClick={() => sb.auth.signOut()}><Icon name="logout" /></button>
         </div>
-      </header>
+      </aside>
+      <div className="scrim" onClick={() => setOpen(false)} />
 
-      {error && <div className="banner">خطا در خواندن داده‌ها: {error}. اگر جدول‌ها هنوز ساخته نشده‌اند، اسکریپت <b>02-questionnaire.sql</b> را در Supabase اجرا کنید.</div>}
-      {!ctx && !error && <div className="panel"><p className="muted">در حال بارگذاری…</p></div>}
-      {ctx && tab === 'dash' && <Dashboard c={ctx} />}
-      {ctx && tab === 'weekly' && <Weekly c={ctx} />}
-      {ctx && tab === 'progress' && <Progress c={ctx} />}
-      {ctx && tab === 'classes' && <Classes c={ctx} />}
-      {wErr && ['weekly', 'progress', 'classes'].includes(tab) && <div className="banner">خطا: {wErr}. اسکریپت <b>03-weekly.sql</b> را اجرا کنید.</div>}
-      {ctx && tab === 'teachers' && <Teachers c={ctx} />}
-      {ctx && tab === 'rounds' && <Rounds c={ctx} />}
-      {ctx && tab === 'report' && <Report c={ctx} />}
-      {ctx && tab === 'admins' && <Admins c={ctx} />}
+      <div className="main">
+        <div className="mbar">
+          <button className="sidebtn" aria-label="باز کردن منو" aria-expanded={open} onClick={() => setOpen(true)}><Icon name="menu" /></button>
+          <b>{LABEL[page]}</b>
+        </div>
+        <main className="inner">
+          {error && <div className="banner">داده‌ها خوانده نشد: {error} <button className="btn sm" onClick={reload}><Icon name="refresh" />تلاش دوباره</button></div>}
+          {wErr && needsWeekly && <div className="banner">گزارش‌های هفته‌وار خوانده نشد: {wErr} <button className="btn sm" onClick={reloadW}><Icon name="refresh" />تلاش دوباره</button></div>}
+          {(!ctx || (needsWeekly && !w)) ? (!error && !(wErr && needsWeekly) && <Loading />) : <Current c={ctx} sub={sub} />}
+        </main>
+      </div>
     </div>
   );
 }
