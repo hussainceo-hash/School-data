@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from './supabase.js';
 import { CloseButton, Icon, LEVELS, fa, gdate } from './ui.jsx';
-import { Denied } from './Denied.jsx';
+import { Denied, Offline, isOffline } from './Denied.jsx';
 import LessonPicker from './LessonPicker.jsx';
 
 const DAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
@@ -33,7 +33,7 @@ export default function ReportForm({ token }) {
     let alive = true;
     sb.rpc('w_get_report', { p_token: token }).then(({ data, error }) => {
       if (!alive) return;
-      if (error || !data) return setState({ denied: true });
+      if (error || !data) return setState(isOffline(error) ? { offline: true } : { denied: true });
       const h = {};
       const a = {};
       for (const c of data.classes) {
@@ -71,6 +71,7 @@ export default function ReportForm({ token }) {
   }, [f, held]);
 
   if (state.loading) return <div className="denied">در حال بارگذاری…</div>;
+  if (state.offline) return <Offline />;
   if (state.denied) return <Denied />;
 
   const go = (n) => { setErr(null); setStep(n); window.scrollTo({ top: 0, behavior: 'smooth' }); };

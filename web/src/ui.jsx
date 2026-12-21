@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /* ---------- formatting ---------- */
 // All dates are Gregorian (Afghan month names: جنوری، فبروری …), clock times in Pacific time.
@@ -58,6 +59,16 @@ const P = {
   prev: 'm9 6 6 6-6 6',
   full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   mail: 'M4 4h16v16H4zM22 6l-10 7L2 6',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+  dots: 'M12 5h.01M12 12h.01M12 19h.01',
+  calendar: 'M4 6h16v15H4zM4 10.5h16M8 3v4M16 3v4',
+  screen: 'M3 4h18v12H3zM12 16v4M8 20h8',
+  cap: 'M2 9.5 12 5l10 4.5L12 14zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5M22 9.5V15',
+  gear: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 9.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM9 19.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
+  panel: 'M4 4h16v16H4zM15 4v16',
+  printer: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',
+  alert: 'M12 3 2 20h20zM12 10v4M12 17h.01',
   heart: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z',
 };
 export function Icon({ name, size, sw = 2, ...rest }) {
@@ -69,36 +80,72 @@ export function Icon({ name, size, sw = 2, ...rest }) {
   );
 }
 
-/* ---------- background: a soft iridescent ring (replaced the ember dust) ---------- */
-export function Dust() {
-  return <div id="blob" aria-hidden="true" />;
+/* ---------- admin page: title row + content ---------- */
+export function Page({ title, lead, actions, children }) {
+  return (
+    <section className="page">
+      <header className="pagehead">
+        <div><h1>{title}</h1>{lead && <p>{lead}</p>}</div>
+        {actions && <div className="row">{actions}</div>}
+      </header>
+      {children}
+    </section>
+  );
+}
+export function Loading() {
+  return <div className="skel" role="status" aria-label="در حال بارگذاری"><i /><i /><i /></div>;
 }
 
-/* ---------- donut ---------- */
-export function Donut({ parts, total, label, size = '100%', thick = 5 }) {
-  const sum = total ?? parts.reduce((s, p) => s + p.value, 0);
-  const R = 15.915; // circumference 100
-  let off = 0;
+/* a few numbers in one strip: [value, label, note?] */
+export function Nums({ items }) {
   return (
-    <div className="donut" style={{ width: size, height: size }}>
-      <svg viewBox="0 0 42 42">
-        <circle cx="21" cy="21" r={R} fill="none" stroke="var(--surface-2)" strokeWidth={thick} />
-        {sum > 0 && parts.map((p, i) => {
-          const len = (p.value / sum) * 100;
-          const el = len > 0 ? (
-            <circle key={i} className="seg" cx="21" cy="21" r={R} fill="none" stroke={p.color} strokeWidth={thick}
-              strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={-off}>
-              <title>{`${p.label}: ${fa(p.value)}`}</title>
-            </circle>
-          ) : null;
-          off += len;
-          return el;
-        })}
-      </svg>
-      <div className="center"><div><b>{label ?? fa(sum)}</b></div></div>
+    <div className="nums">
+      {items.filter(Boolean).map(([v, l, d], i) => <div key={i}><div className="v num">{v}</div><div className="l">{l}</div>{d && <div className="d">{d}</div>}</div>)}
     </div>
   );
 }
+
+/* ---------- «⋯» menu of a table row: [{label, icon, onClick, danger}] ---------- */
+export function Menu({ items, label = 'کارهای دیگر' }) {
+  const [at, setAt] = useState(null);
+  const btn = useRef(null);
+  const box = useRef(null);
+  const list = items.filter(Boolean);
+  useEffect(() => {
+    if (!at) return undefined;
+    box.current?.querySelector('button')?.focus();
+    const off = (e) => { if (e.type !== 'pointerdown' || !box.current?.contains(e.target)) setAt(null); };
+    const key = (e) => { if (e.key === 'Escape') { setAt(null); btn.current?.focus(); } };
+    document.addEventListener('pointerdown', off);
+    window.addEventListener('scroll', off, true);
+    window.addEventListener('resize', off);
+    document.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('pointerdown', off); window.removeEventListener('scroll', off, true);
+      window.removeEventListener('resize', off); document.removeEventListener('keydown', key);
+    };
+  }, [at]);
+  if (!list.length) return null;
+  const open = () => {
+    const r = btn.current.getBoundingClientRect();
+    const h = list.length * 40 + 12;
+    setAt({ left: Math.max(8, Math.min(r.left, window.innerWidth - 210)), top: r.bottom + h > window.innerHeight ? Math.max(8, r.top - h) : r.bottom + 4 });
+  };
+  return (
+    <>
+      <button ref={btn} type="button" className="iconbtn" title={label} aria-label={label} aria-haspopup="menu" aria-expanded={!!at} onClick={() => (at ? setAt(null) : open())}><Icon name="dots" sw={3} /></button>
+      {at && createPortal(
+        <div ref={box} className="menu" role="menu" style={at}>
+          {list.map((x) => (
+            <button key={x.label} type="button" role="menuitem" className={x.danger ? 'danger' : ''} onClick={() => { setAt(null); x.onClick(); }}>
+              <Icon name={x.icon} />{x.label}
+            </button>
+          ))}
+        </div>, document.body)}
+    </>
+  );
+}
+
 
 export const PALETTE = ['var(--sec-m)', 'var(--on)', 'var(--sec-f)', 'var(--sec-k)', 'var(--sec-x)', 'var(--ember)', 'var(--sec-u)', 'var(--gold)'];
 
@@ -131,7 +178,7 @@ export function Sheet({ children, onClose, wide, label }) {
   }, [onClose]);
   return (
     <div className="overlay" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose?.(); }}>
-      <div className={'sheet' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
+      <div className={'sheet' + (wide ? ' wide' : '') + (wide === 'xl' ? ' xl' : '')} role="dialog" aria-modal="true" aria-label={label}>{children}</div>
     </div>
   );
 }

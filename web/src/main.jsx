@@ -1,15 +1,18 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { StrictMode, Suspense, lazy, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './theme.css';
 import './app.css';
 import './redesign.css';
+import './shell.css';
 import { initialHash, linkToken } from './supabase.js';
-import { Dust, UIProvider } from './ui.jsx';
+import { UIProvider } from './ui.jsx';
 import Teacher from './Teacher.jsx';
 import WeeklyForm from './WeeklyForm.jsx';
 import ReportForm from './ReportForm.jsx';
 import RegisterForm from './RegisterForm.jsx';
-import AdminApp from './admin/AdminApp.jsx';
+
+// teachers open their link on a phone; the admin pages load only for the admins
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 function readRoute() {
   const h = window.location.hash;
@@ -36,12 +39,11 @@ function Root() {
     : /type=(invite|recovery)/.test(initialHash) ? initialHash.match(/type=(invite|recovery)/)[1] : null;
   return (
     <UIProvider>
-      <Dust />
       {route.kind === 'teacher' ? <Teacher token={route.token} />
         : route.kind === 'weekly' ? <WeeklyForm token={route.token} />
         : route.kind === 'report' ? <ReportForm key={route.token} token={route.token} />
         : route.kind === 'register' ? <RegisterForm key={route.token} token={route.token} />
-        : <AdminApp showLogin={route.explicit || !!authLink} authLink={authLink} />}
+        : <Suspense fallback={null}><AdminApp showLogin={route.explicit || !!authLink} authLink={authLink} /></Suspense>}
     </UIProvider>
   );
 }

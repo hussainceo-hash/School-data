@@ -31,19 +31,14 @@ export default function Rounds({ c }) {
   const [creating, setCreating] = useState(false);
   const r = c.round;
   return (
-    <section className="panel">
-      <div className="corner" />
-      <div className="phead">
-        <div>
-          <div className="kicker">پرسش‌نامه‌ها</div>
-          <h1 className="ptitle">دورهای پرسش‌نامه</h1>
-          <p className="plead">هر دور یک پرسش‌نامه است با لینک‌های جداگانه. سؤال‌ها فقط در حالت «پیش‌نویس» قابل ویرایش‌اند.</p>
-        </div>
-        <button className="btn primary" onClick={() => setCreating(true)}><Icon name="plus" />دور جدید</button>
+    <>
+      <div className="tools">
+        <span className="muted small">سؤال‌ها فقط در حالت «پیش‌نویس» قابل ویرایش‌اند.</span>
+        <button className="btn primary end" onClick={() => setCreating(true)}><Icon name="plus" />پرسش‌نامهٔ جدید</button>
       </div>
 
       {c.rounds.length === 0 ? (
-        <div className="emptybox"><strong>هنوز دوری نساخته‌اید</strong>با «دور جدید» شروع کنید؛ می‌توانید از یک نمونهٔ آماده هم شروع کنید.</div>
+        <div className="emptybox"><strong>هنوز پرسش‌نامه‌ای نساخته‌اید</strong>با «پرسش‌نامهٔ جدید» شروع کنید؛ می‌توانید از یک نمونهٔ آماده هم شروع کنید.</div>
       ) : (
         <div className="tiles" style={{ '--cols': 4, fontSize: 14 }}>
           {c.rounds.map((x) => {
@@ -63,7 +58,7 @@ export default function Rounds({ c }) {
 
       {r && <RoundEditor key={r.id} c={c} r={r} />}
       {creating && <NewRound c={c} onClose={() => setCreating(false)} />}
-    </section>
+    </>
   );
 }
 
@@ -88,7 +83,7 @@ function RoundEditor({ c, r }) {
 
   async function save() {
     setErr(null);
-    if (!title.trim()) return setErr('عنوان دور را بنویسید.');
+    if (!title.trim()) return setErr('عنوان پرسش‌نامه را بنویسید.');
     const clean = [];
     for (const [i, q] of qs.entries()) {
       const prompt = q.prompt.trim();
@@ -138,8 +133,8 @@ function RoundEditor({ c, r }) {
   async function setStatus(status) {
     if (dirty) return setErr('اول تغییرات را ذخیره کنید.');
     const texts = {
-      open: ['باز کردن دور', 'بعد از باز کردن، سؤال‌ها دیگر قابل ویرایش نیستند و می‌توانید لینک‌ها را بفرستید.', 'باز شود'],
-      closed: ['بستن دور', 'همهٔ لینک‌های این دور فوراً از کار می‌افتند و استادان دیگر نمی‌توانند پاسخ دهند یا پاسخ خود را تغییر دهند.', 'بسته شود'],
+      open: ['باز کردن پرسش‌نامه', 'بعد از باز کردن، سؤال‌ها دیگر قابل ویرایش نیستند و می‌توانید لینک‌ها را بفرستید.', 'باز شود'],
+      closed: ['بستن پرسش‌نامه', 'همهٔ لینک‌های این پرسش‌نامه فوراً از کار می‌افتند و استادان دیگر نمی‌توانند پاسخ دهند یا پاسخ خود را تغییر دهند.', 'بسته شود'],
     };
     if (status === 'open' && c.questions.length === 0) return setErr('اول حداقل یک سؤال بنویسید و ذخیره کنید.');
     const [t, b, ok] = r.status === 'closed' && status === 'open'
@@ -151,20 +146,20 @@ function RoundEditor({ c, r }) {
     if (status === 'closed') patch.closed_at = new Date().toISOString();
     const { error } = await sb.from('q_rounds').update(patch).eq('id', r.id);
     if (error) return setErr(error.message);
-    notify(status === 'open' ? 'دور باز شد' : 'دور بسته شد');
+    notify(status === 'open' ? 'پرسش‌نامه باز شد' : 'پرسش‌نامه بسته شد');
     c.reload();
   }
 
   async function removeRound() {
     const ok = await confirm({
-      title: 'حذف دور',
+      title: 'حذف پرسش‌نامه',
       body: `«${r.title}» با همهٔ سؤال‌ها، لینک‌ها${answers ? ` و ${fa(answers)} پاسخ ثبت‌شده` : ''} برای همیشه حذف شود؟`,
       ok: 'حذف شود', danger: true,
     });
     if (!ok) return;
     const { error } = await sb.from('q_rounds').delete().eq('id', r.id);
     if (error) return setErr(error.message);
-    notify('دور حذف شد');
+    notify('پرسش‌نامه حذف شد');
     c.setRoundId(null);
     c.reload();
   }
@@ -172,13 +167,13 @@ function RoundEditor({ c, r }) {
   return (
     <div className="card" style={{ gap: 14 }}>
       <div className="row sp">
-        <div className="row"><h3 style={{ fontSize: 20 }}>ویرایش دور</h3><RoundPill s={r.status} /></div>
+        <div className="row"><h3 style={{ fontSize: 20 }}>ویرایش پرسش‌نامه</h3><RoundPill s={r.status} /></div>
         <div className="row">
-          {r.status === 'draft' && <button className="btn primary sm" onClick={() => setStatus('open')}><Icon name="check" />باز کردن دور</button>}
+          {r.status === 'draft' && <button className="btn primary sm" onClick={() => setStatus('open')}><Icon name="check" />باز کردن پرسش‌نامه</button>}
           {r.status === 'open' && <button className="btn primary sm" onClick={() => c.go('survey', 'send')}><Icon name="send" />فرستادن لینک‌ها</button>}
-          {r.status === 'open' && <button className="btn danger sm" onClick={() => setStatus('closed')}><Icon name="lock" />بستن دور</button>}
+          {r.status === 'open' && <button className="btn danger sm" onClick={() => setStatus('closed')}><Icon name="lock" />بستن پرسش‌نامه</button>}
           {r.status === 'closed' && <button className="btn sm" onClick={() => setStatus('open')}>باز کردن دوباره</button>}
-          <button className="iconbtn danger" title="حذف دور" aria-label="حذف دور" onClick={removeRound}><Icon name="trash" /></button>
+          <button className="iconbtn danger" title="حذف پرسش‌نامه" aria-label="حذف پرسش‌نامه" onClick={removeRound}><Icon name="trash" /></button>
         </div>
       </div>
 
@@ -187,7 +182,7 @@ function RoundEditor({ c, r }) {
         <label className="wide">متن مقدمه (در ایمیل و بالای فرم دیده می‌شود)<textarea value={intro} maxLength={2000} onChange={(e) => { setIntro(e.target.value); setDirty(true); }} placeholder="اختیاری" /></label>
       </div>
 
-      {!editable && <div className="banner">این دور {r.status === 'open' ? 'باز' : 'بسته'} است؛ برای اینکه پاسخ‌ها به‌هم نریزند، سؤال‌ها قفل‌اند (فقط «نمایش» هر سؤال را می‌توانید تغییر دهید). برای پرسش‌نامهٔ تازه، یک «دور جدید» بسازید (می‌توانید سؤال‌های همین دور را کپی کنید).</div>}
+      {!editable && <div className="banner">این پرسش‌نامه {r.status === 'open' ? 'باز' : 'بسته'} است؛ برای اینکه پاسخ‌ها به‌هم نریزند، سؤال‌ها قفل‌اند (فقط «نمایش» هر سؤال را می‌توانید تغییر دهید). برای پرسش‌نامهٔ تازه، یک «پرسش‌نامهٔ جدید» بسازید (می‌توانید سؤال‌های همین پرسش‌نامه را کپی کنید).</div>}
 
       {qs.map((q, i) => (
         <div key={q.id} className="qcard">
@@ -298,16 +293,16 @@ function NewRound({ c, onClose }) {
       if (e2) { setBusy(false); return setErr(e2.message); }
     }
     setBusy(false);
-    notify('دور ساخته شد');
+    notify('پرسش‌نامه ساخته شد');
     c.setRoundId(round.id);
     c.reload();
     onClose();
   }
 
   return (
-    <Sheet onClose={onClose} label="دور جدید">
+    <Sheet onClose={onClose} label="پرسش‌نامهٔ جدید">
       <form onSubmit={create} style={{ display: 'contents' }}>
-        <h2>دور جدید</h2>
+        <h2>پرسش‌نامهٔ جدید</h2>
         <div className="form">
           <label className="wide">عنوان<input autoFocus value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="مثلاً: پرسش‌نامهٔ درس منزل — قوس ۱۴۰۵" /></label>
           <label className="wide">سؤال‌ها از کجا؟

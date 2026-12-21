@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { sb } from './supabase.js';
 import { CloseButton, Icon, fa, fdate } from './ui.jsx';
-import { Denied } from './Denied.jsx';
+import { Denied, Offline, isOffline } from './Denied.jsx';
 
 const isEmpty = (v) => v == null || v === '' || (Array.isArray(v) && v.length === 0);
 
@@ -44,7 +44,7 @@ export default function Teacher({ token }) {
     let alive = true;
     sb.rpc('q_get_form', { p_token: token }).then(({ data, error }) => {
       if (!alive) return;
-      if (error || !data) return setState({ denied: true });
+      if (error || !data) return setState(isOffline(error) ? { offline: true } : { denied: true });
       setState({ form: data });
       if (data.answer) {
         setValues(data.answer.data || {});
@@ -74,6 +74,7 @@ export default function Teacher({ token }) {
   }, [shownKey, state.form]);
 
   if (state.loading) return <div className="denied">در حال بارگذاری…</div>;
+  if (state.offline) return <Offline />;
   if (state.denied) return <Denied />;
   const f = state.form;
 

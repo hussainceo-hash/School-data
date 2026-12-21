@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Donut, Icon, PALETTE, RoundPill, StatusPill, fa, fdate, fdatetime, pct, statusOf } from '../ui.jsx';
-import { RoundPicker } from './AdminApp.jsx';
+import { useMemo } from 'react';
+import { Icon, PALETTE, RoundPill, StatusPill, fa, fdate, fdatetime, pct, statusOf } from '../ui.jsx';
+import Deck, { DonutSvg, Head } from './Deck.jsx';
 
 /* ---------- numbers behind the report ---------- */
 export function roundCounts(c) {
@@ -78,71 +78,16 @@ export default function Report({ c }) {
   const r = c.round;
   const slides = useMemo(() => {
     if (!r) return [];
-    const s = [{ id: 'cover', label: 'شروع' }, { id: 'overview', label: 'خلاصه' }];
+    const s = [{ id: 'cover', label: 'شروع', cover: true }, { id: 'overview', label: 'خلاصه' }];
     rep.perQ.forEach((p, i) => s.push({ id: 'q' + i, label: `سؤال ${fa(i + 1)}`, p, i }));
     s.push({ id: 'notes', label: 'یادداشت‌ها' }, { id: 'table', label: 'چه کسی چه گفت' });
-    return s;
-  }, [r, rep]);
-  const [idx, setIdx] = useState(0);
-  const [entering, setEntering] = useState(true);
-  const stage = useRef(null);
-  const go = useCallback((n) => {
-    setIdx((i) => Math.max(0, Math.min(slides.length - 1, typeof n === 'function' ? n(i) : n)));
-    setEntering(false);
-    requestAnimationFrame(() => setEntering(true));
-  }, [slides.length]);
-  useEffect(() => { setIdx(0); }, [c.roundId]);
-  useEffect(() => {
-    const k = (e) => {
-      if (e.target.closest('input,select,textarea') || document.querySelector('.overlay')) return;
-      if (e.key === 'ArrowLeft') go((i) => i + 1);
-      if (e.key === 'ArrowRight') go((i) => i - 1);
-    };
-    addEventListener('keydown', k);
-    return () => removeEventListener('keydown', k);
-  }, [go]);
+    return s.map((x) => ({ ...x, body: <SlideBody cur={x} c={c} rep={rep} r={r} /> }));
+  }, [c, r, rep]);
 
-  if (!r) {
-    return (
-      <section className="panel"><div className="corner" />
-        <div className="emptybox"><strong>هنوز دوری نیست</strong>بعد از ساختن یک پرسش‌نامه و رسیدن پاسخ‌ها، گزارش اینجا دیده می‌شود.</div>
-      </section>
-    );
-  }
-  const cur = slides[Math.min(idx, slides.length - 1)];
-  const total = slides.length;
-
+  if (!r) return <div className="emptybox"><strong>هنوز پرسش‌نامه‌ای نیست</strong>بعد از ساختن یک پرسش‌نامه و رسیدن جواب‌ها، نتیجه اینجا دیده می‌شود.</div>;
   return (
-    <div className="deckwrap">
-      <div className="row sp">
-        <RoundPicker c={c} />
-        <div className="row">
-          <button className="btn primary" onClick={() => exportCsv(c, rep)}><Icon name="download" />خروجی CSV</button>
-        </div>
-      </div>
-      <div className="stage" ref={stage}>
-        <div className={'slide active' + (entering ? ' enter' : '')} key={cur.id + c.roundId}>
-          <div className="corner" />
-          <SlideBody cur={cur} c={c} rep={rep} r={r} />
-          {cur.id !== 'cover' && (
-            <div style={{ position: 'absolute', insetInline: 'calc(var(--u)*4)', bottom: 'calc(var(--u)*1.6)' }} className="s-foot">
-              <span>{r.title}</span><span><b>{fa(idx + 1)}</b> / {fa(total)}</span>
-            </div>
-          )}
-        </div>
-      </div>
-      <nav className="nav" aria-label="اسلایدها">
-        <button className="navbtn" disabled={idx === 0} onClick={() => go(idx - 1)} aria-label="اسلاید قبلی"><Icon name="prev" size={16} sw={2.4} /><span className="lbl">قبلی</span></button>
-        <div className="thumbs">
-          {slides.map((s, i) => (
-            <button key={s.id} className="thumb" aria-current={i === idx} onClick={() => go(i)}><b>{fa(i + 1)}</b>{s.label}</button>
-          ))}
-        </div>
-        <button className="navbtn" disabled={idx === total - 1} onClick={() => go(idx + 1)} aria-label="اسلاید بعدی"><span className="lbl">بعدی</span><Icon name="next" size={16} sw={2.4} /></button>
-        <button className="navbtn" title="تمام‌صفحه" aria-label="تمام‌صفحه" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : stage.current?.requestFullscreen?.())}><Icon name="full" size={16} /></button>
-      </nav>
-      <div className="keys">با کلیدهای ← → اسلاید عوض می‌شود</div>
-    </div>
+    <Deck slides={slides} foot={r.title} name={r.title} resetKey={c.roundId}
+      tools={<button className="btn" onClick={() => exportCsv(c, rep)}><Icon name="download" />خروجی اکسل (CSV)</button>} />
   );
 }
 
@@ -150,9 +95,8 @@ function SlideBody({ cur, c, rep, r }) {
   if (cur.id === 'cover') {
     return (
       <div className="si cover">
-        <div className="orb" /><div className="orb orb2" />
         <div className="kicker a" style={{ '--d': 0 }}>گزارش پرسش‌نامه</div>
-        <h1 className="a glowtxt" style={{ '--d': 1 }}>{r.title}</h1>
+        <h1 className="a" style={{ '--d': 1 }}>{r.title}</h1>
         <p className="sub a" style={{ '--d': 2 }}><RoundPill s={r.status} /></p>
         <div className="row a" style={{ '--d': 3 }}>
           <span className="chipbig"><b>{fa(rep.invited)}</b>دعوت‌شده</span>
@@ -304,38 +248,5 @@ function SlideBody({ cur, c, rep, r }) {
         )}
       </div>
     </div>
-  );
-}
-
-function Head({ kicker, title, lead }) {
-  return (
-    <div className="s-head">
-      <div>
-        <div className="kicker a">{kicker}</div>
-        <h2 className="s-title a" style={{ '--d': 1 }}>{title}</h2>
-      </div>
-      {lead && <p className="s-lead a" style={{ '--d': 2 }}>{lead}</p>}
-    </div>
-  );
-}
-
-function DonutSvg({ parts, total }) {
-  const sum = total || parts.reduce((s, p) => s + p.value, 0);
-  const R = 15.915;
-  let off = 0;
-  return (
-    <svg viewBox="0 0 42 42" className="spin">
-      <circle cx="21" cy="21" r={R} fill="none" stroke="var(--surface-2)" strokeWidth="5" />
-      {sum > 0 && parts.map((p, i) => {
-        const len = (p.value / sum) * 100;
-        const el = len > 0 ? (
-          <circle key={i} className="seg" cx="21" cy="21" r={R} fill="none" stroke={p.color} strokeWidth="5" strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={-off}>
-            <title>{`${p.label}: ${fa(p.value)}`}</title>
-          </circle>
-        ) : null;
-        off += len;
-        return el;
-      })}
-    </svg>
   );
 }

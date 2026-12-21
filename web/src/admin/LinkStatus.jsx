@@ -4,10 +4,10 @@ import SendSheet from './SendSheet.jsx';
 
 // Weekly report links at a glance: not sent / not opened / opened but not answered / answered.
 const BOXES = [
-  { k: 'none', label: 'لینک نرفته', icon: 'mail', color: 'var(--sec-u)', act: 'invite', actLabel: 'ارسال' },
-  { k: 'unopened', label: 'باز نکرده', icon: 'send', color: 'var(--danger)', act: 'reminder', actLabel: 'یادآوری' },
-  { k: 'opened', label: 'باز کرده، جواب نداده', icon: 'eye', color: 'var(--warn)', act: 'reminder', actLabel: 'یادآوری' },
-  { k: 'done', label: 'جواب داده', icon: 'check', color: 'var(--ok)' },
+  { k: 'none', label: 'لینک نرفته', color: 'var(--sec-u)', act: 'invite', actLabel: 'ارسال' },
+  { k: 'unopened', label: 'باز نکرده', color: 'var(--danger)', act: 'reminder', actLabel: 'یادآوری' },
+  { k: 'opened', label: 'باز کرده، جواب نداده', color: 'var(--warn)', act: 'reminder', actLabel: 'یادآوری' },
+  { k: 'done', label: 'جواب داده', color: 'var(--ok)' },
 ];
 
 export function linkGroup(r) {
@@ -22,7 +22,7 @@ export function lastSentWeek(w) {
   return sent.length ? sent[sent.length - 1] : w.thisWeek;
 }
 
-export default function LinkStatus({ c, week }) {
+export default function LinkStatus({ c, week, empty, actions }) {
   const w = c.w;
   const [sheet, setSheet] = useState(null);
   if (!w || !w.reportsReady || !week) return null;
@@ -34,7 +34,14 @@ export default function LinkStatus({ c, week }) {
     && String(x.created_at || '').slice(0, 10) < weekEnd);
   const list = c.teachers.filter((t) => t.active && (reps.has(t.id) || hadClass(t)))
     .sort((a, b) => (a.full_name || '').localeCompare(b.full_name || '', 'fa'));
-  if (!list.length) return null;
+  if (!list.length) {
+    return empty ? (
+      <div className="card">
+        <div className="row sp"><h3>لینک‌های گزارش</h3>{actions}</div>
+        <div className="emptybox"><strong>برای این هفته لینکی نیست</strong>در این هفته هیچ استادی صنف فعال نداشت.</div>
+      </div>
+    ) : null;
+  }
 
   const groups = { none: [], unopened: [], opened: [], done: [] };
   for (const t of list) groups[linkGroup(reps.get(t.id))].push(t);
@@ -63,9 +70,13 @@ export default function LinkStatus({ c, week }) {
   return (
     <div className="card">
       <div className="row sp">
-        <h3>وضعیت لینک‌های گزارش · هفتهٔ {weekLabel(week)}</h3>
-        <span className="muted small">{past ? 'مهلت گذشته' : `مهلت: پایان ${dayLabel(addDays(week, 7))}`}</span>
+        <div>
+          <h3>{actions ? 'لینک‌های گزارش' : `لینک‌های گزارش هفتهٔ ${weekLabel(week)}`}</h3>
+          <span className="muted small">{past ? 'مهلت این هفته گذشته است' : `مهلت: پایان ${dayLabel(addDays(week, 7))}`}</span>
+        </div>
+        {actions}
       </div>
+      <div className="lbar" aria-hidden="true">{[...BOXES].reverse().map((b) => groups[b.k].length > 0 && <i key={b.k} style={{ flex: groups[b.k].length, background: b.color }} />)}</div>
       <div className="lstat">
         {BOXES.map((b) => {
           const ts = groups[b.k];
@@ -73,8 +84,8 @@ export default function LinkStatus({ c, week }) {
           const err = (t) => reps.get(t.id)?.email_error && !reps.get(t.id)?.sent_at;
           return (
             <div key={b.k} className="box" style={{ '--pc': b.color }}>
-              <div className="h"><Icon name={b.icon} />{b.k === 'none' && notYet ? 'هنوز نرفته' : b.label}</div>
-              <div className="n">{fa(ts.length)}</div>
+              <div className="h"><i />{b.k === 'none' && notYet ? 'هنوز نرفته' : b.label}</div>
+              <div className={'n' + (ts.length ? '' : ' zero')}>{fa(ts.length)}</div>
               {b.k === 'none' && notYet && <span className="muted small">ارسال خودکار: {dayLabel(sendDay)}، ساعت {fa(st.send_hour ?? 18)}:۰۰</span>}
               {ts.length === 0 ? <span className="muted small">—</span> : (
                 <ul>

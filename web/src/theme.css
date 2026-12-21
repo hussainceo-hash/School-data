@@ -1,20 +1,18 @@
-/* Design: light ground, blue accent, glow-rim tiles (owner's new design, Dec 2026). Token names kept so every screen follows. */
+/* Design V2 (Dec 2026): navy, white and neutral gray. Token names are kept so every screen follows. */
 :root{
-  --bg:#f4f5f8; --surface:#ffffff; --surface-2:#f1f2f6; --slide:#ffffff; --line:#e3e6eb;
-  --fg:#16181d; --muted:#5d6470; --gold:#2f45c4; --ember:#5468e8; --glow:rgba(47,69,196,.10);
-  --sec-m:#2f45c4; --sec-f:#c2417a; --sec-k:#1d7f48; --sec-x:#9a6400; --sec-u:#6b7280;
-  --on:#0e7c96; --in:#2f45c4; --warn:#9a6400; --ok:#1d7f48; --danger:#b42318; --ink:#0b0d14;
-  --tile:#111319; --rim:conic-gradient(from 210deg,#ff9a3c,#ff4fa3,#8b5cff,#2f45c4,#3cc8ff,#7dffb0,#ff9a3c);
-  --shadow:0 1px 2px rgba(20,24,40,.05),0 8px 28px rgba(20,24,40,.07);
+  --bg:#f4f6f9; --surface:#ffffff; --surface-2:#f2f4f8; --slide:#ffffff; --line:#e1e6ee;
+  --fg:#14213a; --muted:#5a6780; --gold:#1d4a8f; --ember:#3a6ab5; --glow:rgba(29,74,143,.06);
+  --sec-m:#1d4a8f; --sec-f:#8a3d6b; --sec-k:#1a7a4c; --sec-x:#96610a; --sec-u:#64748b;
+  --on:#0e7490; --in:#1d4a8f; --warn:#96610a; --ok:#1a7a4c; --danger:#b3261e; --ink:#0b1730;
+  --tile:#0f2344; --navy:#0f2344; --navy-2:#18305a; --navy-fg:#c9d4e8;
+  --shadow:0 1px 2px rgba(15,35,68,.05);
   --f-body:'Vazirmatn',Tahoma,'Segoe UI',sans-serif; --f-disp:'Vazirmatn',Tahoma,sans-serif;
   color-scheme:light;
 }
 
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;background:radial-gradient(1100px 520px at 90% -8%,var(--glow),transparent 62%),radial-gradient(800px 400px at 0% 40%,var(--glow),transparent 70%),var(--bg);
-  background-attachment:fixed;color:var(--fg);font-family:var(--f-body);direction:rtl;font-size:15px;line-height:1.6}
-#dust{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--f-body);direction:rtl;font-size:15px;line-height:1.6}
 .app{position:relative;z-index:1;max-width:1320px;margin:0 auto;padding-block:16px 24px;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:12px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -27,9 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .stage{display:grid;place-items:center}
 .slide{--u:1cqw;container-type:inline-size;display:none;position:relative;overflow:hidden;
   width:min(100%,calc((100vh - 130px) * 16 / 9));aspect-ratio:16/9;border-radius:22px;border:1px solid var(--line);
-  background:radial-gradient(70% 90% at 100% 0%,color-mix(in srgb,var(--ember) 14%,transparent),transparent 60%),
-             radial-gradient(50% 70% at 0% 100%,color-mix(in srgb,var(--gold) 9%,transparent),transparent 70%),var(--slide);
-  box-shadow:0 30px 70px -40px rgba(90,45,10,.35)}
+  background:var(--slide)}
 .slide.active{display:block}
 .stage:fullscreen{background:var(--bg)}
 .stage:fullscreen .slide{width:min(100vw,calc(100vh * 16 / 9));border-radius:0;border:none}

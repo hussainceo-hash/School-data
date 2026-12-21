@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { sb } from './supabase.js';
 import { CloseButton, DAYS, Icon, LEVELS, MODE, fa } from './ui.jsx';
-import { Denied } from './Denied.jsx';
+import { Denied, Offline, isOffline } from './Denied.jsx';
 
 // A teacher registers a new class with its students. It waits for an admin's approval.
 const blank = () => ({ name: '', mode: null, days: [], students: [] });
@@ -18,12 +18,13 @@ export default function RegisterForm({ token }) {
 
   async function load() {
     const { data, error } = await sb.rpc('w_reg_get', { p_token: token });
-    if (error || !data) return setState({ denied: true });
+    if (error || !data) return setState(isOffline(error) ? { offline: true } : { denied: true });
     setState({ f: data });
   }
   useEffect(() => { load(); }, [token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (state.loading) return <div className="denied">در حال بارگذاری…</div>;
+  if (state.offline) return <Offline />;
   if (state.denied) return <Denied />;
   const f = state.f;
 

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sb } from './supabase.js';
 import { ATT, CloseButton, Icon, LevelPill, LEVELS, MODE, dayLabel, fa } from './ui.jsx';
-import { Denied } from './Denied.jsx';
+import { Denied, Offline, isOffline } from './Denied.jsx';
 import LessonPicker from './LessonPicker.jsx';
 
 const DAYS = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
@@ -26,7 +26,7 @@ export default function WeeklyForm({ token }) {
     let alive = true;
     sb.rpc('w_get_form', { p_token: token }).then(({ data, error }) => {
       if (!alive) return;
-      if (error || !data) return setState({ denied: true });
+      if (error || !data) return setState(isOffline(error) ? { offline: true } : { denied: true });
       const r = {};
       for (const s of data.students) {
         const e = s.eval;
@@ -52,6 +52,7 @@ export default function WeeklyForm({ token }) {
   }, [rows]);
 
   if (state.loading) return <div className="denied">در حال بارگذاری…</div>;
+  if (state.offline) return <Offline />;
   if (state.denied) return <Denied />;
 
   if (done) {

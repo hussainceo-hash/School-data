@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
 import { sb } from '../supabase.js';
-import { Icon, RoundPill, Sheet, StatusPill, fa, fdatetime, statusOf, useUI } from '../ui.jsx';
-import { RoundPicker } from './AdminApp.jsx';
+import { Icon, Menu, Page, Sheet, fa, fdatetime, pct, useUI } from '../ui.jsx';
 import SendSheet from './SendSheet.jsx';
+import { reportRecords } from './weekly.js';
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -29,15 +29,14 @@ export default function Teachers({ c }) {
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
   const [showInactive, setShowInactive] = useState(false);
-  const [sel, setSel] = useState(() => new Set());
+  const [adding, setAdding] = useState(false);
+  const [q, setQ] = useState('');
   const [editing, setEditing] = useState(null);
-  const [sending, setSending] = useState(null);
   const [regSend, setRegSend] = useState(null); // new teachers: ask them to register their classes
 
-  const r = c.round;
-  const canSend = r?.status === 'open';
-  const list = useMemo(() => c.teachers.filter((t) => showInactive || t.active), [c.teachers, showInactive]);
-  const st = (t) => statusOf(c.invByTeacher.get(t.id));
+  const rec = useMemo(() => reportRecords(c.w), [c.w]);
+  const list = c.teachers.filter((t) => (showInactive || t.active) && (!q.trim() || t.full_name.includes(q.trim()) || t.email.includes(q.trim().toLowerCase())));
+  const closeAdd = () => { setAdding(false); setBulk(null); setErr(null); };
 
   async function add(e) {
     e.preventDefault();
@@ -50,6 +49,7 @@ export default function Teachers({ c }) {
     setBusy(false);
     if (error) return setErr(/duplicate|unique/i.test(error.message) ? 'این ایمیل قبلاً ثبت شده است.' : error.message);
     setName(''); setEmail('');
+    closeAdd();
     notify('استاد اضافه شد');
     c.reload();
     if (data?.length) setRegSend(data.map((x) => x.id));
@@ -65,14 +65,14 @@ export default function Teachers({ c }) {
     setBusy(false);
     if (error) return setErr(error.message);
     if (data?.length) setRegSend(data.map((x) => x.id));
-    setBulk(null);
+    closeAdd();
     notify(`${fa(fresh.length)} استاد اضافه شد` + (rows.length - fresh.length ? ` · ${fa(rows.length - fresh.length)} تکراری` : '') + (bad.length ? ` · ${fa(bad.length)} سطر نادرست` : ''));
     c.reload();
   }
 
   async function setActive(t, active) {
     if (!active) {
-      const ok = await confirm({ title: 'غیرفعال کردن استاد', body: `«${t.full_name}» از فهرست کنار می‌رود و لینک‌هایش دیگر کار نمی‌کند. پاسخ‌های قبلی‌اش در گزارش می‌ماند.`, ok: 'غیرفعال شود', danger: true });
+      const ok = await confirm({ title: 'غیرفعال کردن استاد', body: `«${t.full_name}» دیگر ایمیل نمی‌گیرد و لینک‌هایش کار نمی‌کند. گزارش‌ها و پاسخ‌های قبلی‌اش می‌ماند.`, ok: 'غیرفعال شود', danger: true });
       if (!ok) return;
     }
     const { error } = await sb.from('q_teachers').update({ active }).eq('id', t.id);
@@ -82,7 +82,7 @@ export default function Teachers({ c }) {
 
   async function remove(t) {
     const n = c.w ? c.w.classes.filter((x) => x.teacher_id === t.id).length : 0;
-    const ok = await confirm({ title: 'حذف کامل استاد', body: `«${t.full_name}» و همهٔ لینک‌ها و پاسخ‌های پرسش‌نامه‌اش برای همیشه حذف شود؟${n ? ` ${fa(n)} صنفِ او حذف نمی‌شود و «بدون استاد» می‌ماند؛ در بخش «صنف‌ها» می‌توانید آن را به استاد دیگری بدهید یا حذف کنید.` : ''}`, ok: 'حذف شود', danger: true });
+    const ok = await confirm({ title: 'حذف کامل استاد', body: `«${t.full_name}» با همهٔ گزارش‌های هفته‌وار، لینک‌ها و پاسخ‌های پرسش‌نامه‌اش برای همیشه حذف شود؟ اگر فقط دیگر درس نمی‌دهد، به‌جای حذف «غیرفعال» کنید تا تاریخچه بماند.${n ? ` ${fa(n)} صنفِ او حذف نمی‌شود و «بدون استاد» می‌ماند؛ در بخش «صنف‌ها» می‌توانید آن را به استاد دیگری بدهید یا حذف کنید.` : ''}`, ok: 'حذف شود', danger: true });
     if (!ok) return;
     const { error } = await sb.from('q_teachers').delete().eq('id', t.id);
     if (error) return notify('خطا: ' + error.message);
@@ -91,162 +91,95 @@ export default function Teachers({ c }) {
     c.reloadW?.();
   }
 
-  async function revoke(t) {
-    const inv = c.invByTeacher.get(t.id);
-    const ok = await confirm({ title: 'لغو لینک', body: `لینک «${t.full_name}» برای این دور از کار بیفتد؟ پاسخ ثبت‌شده‌اش حذف نمی‌شود. با «ارسال دوباره» لینک تازه می‌گیرد.`, ok: 'لغو شود', danger: true });
-    if (!ok) return;
-    const { error } = await sb.from('q_invitations').update({ revoked_at: new Date().toISOString() }).eq('id', inv.id);
-    if (error) return notify('خطا: ' + error.message);
-    notify('لینک لغو شد');
-    c.reload();
-  }
-
-  const toggle = (id) => setSel((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
-  const pick = (fn) => setSel(new Set(list.filter((t) => t.active && fn(st(t))).map((t) => t.id)));
-  const selected = [...sel].filter((id) => c.teachers.some((t) => t.id === id && t.active));
-
   // class registration (05-register.sql): status per teacher, shown in the table
-  const classCount = (t) => (c.w ? c.w.classes.filter((x) => x.teacher_id === t.id && x.active && !x.pending).length : 0);
+  const classCount = (t) => c.w.classes.filter((x) => x.teacher_id === t.id && x.active && !x.pending).length;
   const regState = (t) => {
     const l = c.w?.regLinks?.find((x) => x.teacher_id === t.id && x.sent_at); // newest first
-    if (!l) return { k: 'none', txt: 'ارسال‌نشده' };
+    if (!l) return { k: 'none', txt: 'لینک ثبت نرفته' };
     if (l.used_at) return { k: 'used', txt: 'صنف ثبت کرد — منتظر تأیید', at: l.used_at };
-    if (l.revoked_at || new Date(l.expires_at) < new Date()) return { k: 'expired', txt: 'لینک منقضی شده' };
-    if (l.opened_at) return { k: 'opened', txt: 'باز کرد', at: l.opened_at };
-    return { k: 'sent', txt: 'ارسال شد', at: l.sent_at };
+    if (l.revoked_at || new Date(l.expires_at) < new Date()) return { k: 'expired', txt: 'لینک ثبت تاریخ‌گذشته' };
+    if (l.opened_at) return { k: 'opened', txt: 'لینک ثبت را باز کرد', at: l.opened_at };
+    return { k: 'sent', txt: 'لینک ثبت فرستاده شد', at: l.sent_at };
   };
   const regTodo = c.w?.regReady ? c.teachers.filter((t) => t.active && !classCount(t) && ['none', 'expired'].includes(regState(t).k)) : [];
 
+  const activeN = c.teachers.filter((t) => t.active).length;
   return (
-    <section className="panel">
-      <div className="corner" />
-      <div className="phead">
-        <div>
-          <div className="kicker">استادان</div>
-          <h1 className="ptitle">فهرست استادان</h1>
-          <p className="plead">وضعیت هر استاد در دورِ انتخاب‌شده {r && <RoundPill s={r.status} />}</p>
-        </div>
-        <RoundPicker c={c} />
-      </div>
-
+    <Page title="استادان" lead={`${fa(activeN)} استاد فعال`} actions={<button className="btn primary" onClick={() => setAdding(true)}><Icon name="plus" />استاد جدید</button>}>
       {regTodo.length > 0 && (
-        <div className="card row sp" style={{ borderColor: 'var(--gold)' }}>
-          <span>{fa(regTodo.length)} استاد صنفی ندارند و هنوز لینک ثبت صنف نگرفته‌اند: <b>{regTodo.map((t) => t.full_name).join('، ')}</b></span>
-          <button className="btn primary sm" onClick={() => setRegSend(regTodo.map((t) => t.id))}><Icon name="mail" />درخواست ثبت صنف</button>
+        <div className="card attn sendrow">
+          <span><b>{fa(regTodo.length)} استاد</b> صنف ندارند و هنوز لینک ثبت صنف نگرفته‌اند: {regTodo.map((t) => t.full_name).join('، ')}</span>
+          <button className="btn primary sm" onClick={() => setRegSend(regTodo.map((t) => t.id))}><Icon name="mail" />ارسال لینک ثبت صنف</button>
         </div>
       )}
 
-      <form className="card" onSubmit={add}>
-        <div className="row sp"><h3>افزودن استاد</h3>
-          <button type="button" className="btn ghost sm" onClick={() => { setBulk(bulk == null ? '' : null); setErr(null); }}>{bulk == null ? 'افزودن چندتایی' : 'یکی‌یکی'}</button>
-        </div>
-        {bulk == null ? (
-          <div className="row">
-            <input className="input grow1" placeholder="نام و تخلص" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} />
-            <input className="input grow1 ltr" placeholder="email@example.com" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-            <button className="btn primary" disabled={busy}><Icon name="plus" />افزودن</button>
+      {c.teachers.length === 0 ? (
+        <div className="emptybox"><strong>هنوز استادی اضافه نکرده‌اید</strong>با «استاد جدید» نام و ایمیل استادان را وارد کنید.</div>
+      ) : (
+        <>
+          <div className="tools">
+            <input className="input" placeholder="جستجوی نام یا ایمیل" aria-label="جستجوی نام یا ایمیل" value={q} onChange={(e) => setQ(e.target.value)} />
+            {activeN < c.teachers.length && <label className="check small"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />غیرفعال‌ها هم</label>}
+            <span className="muted small end">{fa(list.length)} نفر</span>
           </div>
-        ) : (
-          <>
-            <textarea className="textarea" rows={5} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'هر سطر یک استاد: نام، ایمیل\nاحمد کریمی، ahmad@example.com'} />
-            <div><button type="button" className="btn primary" disabled={busy} onClick={addBulk}><Icon name="plus" />افزودن همه</button></div>
-          </>
-        )}
-        {err && <p className="err">{err}</p>}
-      </form>
-
-      {canSend ? (
-        <div className="card">
-          <div className="row sp">
-            <div className="row small">
-              <span className="muted">انتخاب:</span>
-              <button className="btn sm" onClick={() => pick((s) => s === 'none' || s === 'error')}>ارسال‌نشده‌ها</button>
-              <button className="btn sm" onClick={() => pick((s) => s !== 'answered')}>همهٔ بی‌پاسخ‌ها</button>
-              <button className="btn sm" onClick={() => pick(() => true)}>همه</button>
-              {selected.length > 0 && <button className="btn sm ghost" onClick={() => setSel(new Set())}>پاک کردن</button>}
+          {list.length === 0 ? <div className="emptybox">استادی با این جستجو پیدا نشد.</div> : (
+            <div className="tblwrap">
+              <table className="tbl">
+                <thead><tr><th>نام</th><th>صنف‌ها</th><th className="mh">گزارش‌های سر وقت</th><th style={{ width: 50 }} aria-label="کارها" /></tr></thead>
+                <tbody>
+                  {list.map((t) => {
+                    const n = classCount(t);
+                    const st = !n && t.active && c.w.regReady ? regState(t) : null;
+                    const p = rec.get(t.id);
+                    const due = p ? p.on + p.late + p.missing : 0;
+                    return (
+                      <tr key={t.id} style={t.active ? undefined : { opacity: 0.55 }}>
+                        <td><span className="nameline">{t.full_name}</span>{!t.active && <span className="muted small"> (غیرفعال)</span>}<div className="muted small ltr" style={{ textAlign: 'right' }}>{t.email}</div></td>
+                        <td>{n ? `${fa(n)} صنف` : st ? <span className={'pill rg-' + st.k} title={st.at ? fdatetime(st.at) : ''}>{st.txt}</span> : <span className="muted">—</span>}</td>
+                        <td className="mh">{due ? <>{fa(p.on)} <span className="muted small">از {fa(due)} ({fa(pct(p.on, due))}٪)</span></> : <span className="muted">—</span>}</td>
+                        <td><Menu label={'کارهای ' + t.full_name} items={[
+                          { label: 'ویرایش', icon: 'edit', onClick: () => setEditing(t) },
+                          t.active && c.w.regReady && { label: st && st.k !== 'none' ? 'ارسال دوبارهٔ لینک ثبت صنف' : 'ارسال لینک ثبت صنف', icon: 'mail', onClick: () => setRegSend([t.id]) },
+                          t.active ? { label: 'غیرفعال کردن', icon: 'ban', onClick: () => setActive(t, false) } : { label: 'فعال کردن', icon: 'check', onClick: () => setActive(t, true) },
+                          { label: 'حذف کامل', icon: 'trash', danger: true, onClick: () => remove(t) },
+                        ]} /></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
-            <button className="btn primary" disabled={!selected.length} onClick={() => setSending(selected)}>
-              <Icon name="send" />ارسال لینک به {fa(selected.length)} نفر
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="banner">
-          {r ? (r.status === 'draft' ? 'این دور هنوز پیش‌نویس است. برای فرستادن لینک‌ها، اول در «پرسش‌نامه‌ها» آن را باز کنید.' : 'این دور بسته است و لینک‌هایش کار نمی‌کند.') : 'برای فرستادن لینک، اول در «پرسش‌نامه‌ها» یک دور بسازید.'}
-        </div>
+          )}
+        </>
       )}
 
-      <div className="row sp">
-        <span className="muted small">{fa(c.teachers.filter((t) => t.active).length)} استاد فعال</span>
-        <label className="check small"><input type="checkbox" checked={showInactive} onChange={(e) => setShowInactive(e.target.checked)} />نمایش غیرفعال‌ها</label>
-      </div>
-
-      {list.length === 0 ? (
-        <div className="emptybox"><strong>هنوز استادی اضافه نکرده‌اید</strong>از فرم بالا نام و ایمیل استادان را وارد کنید.</div>
-      ) : (
-        <div className="tblwrap">
-          <table className="tbl">
-            <thead>
-              <tr>
-                {canSend && <th style={{ width: 36 }} aria-label="انتخاب" />}
-                <th>نام</th><th>ایمیل</th><th>صنف‌ها</th><th>پرسش‌نامه</th><th>آخرین ارسال</th><th />
-              </tr>
-            </thead>
-            <tbody>
-              {list.map((t) => {
-                const s = st(t);
-                const inv = c.invByTeacher.get(t.id);
-                return (
-                  <tr key={t.id} style={t.active ? undefined : { opacity: 0.55 }}>
-                    {canSend && <td>{t.active && <input type="checkbox" aria-label={'انتخاب ' + t.full_name} checked={sel.has(t.id)} onChange={() => toggle(t.id)} style={{ accentColor: 'var(--ember)' }} />}</td>}
-                    <td><b>{t.full_name}</b>{!t.active && <span className="muted small"> (غیرفعال)</span>}</td>
-                    <td className="ltr muted" style={{ textAlign: 'right' }}>{t.email}</td>
-                    <td className="small">{(() => {
-                      if (!t.active || !c.w) return null;
-                      const n = classCount(t);
-                      if (n) return <span>{fa(n)} صنف</span>;
-                      if (!c.w.regReady) return <span className="muted">—</span>;
-                      const st = regState(t);
-                      return (
-                        <div className="regcell">
-                          <span className={'pill rg-' + st.k} title={st.at ? fdatetime(st.at) : ''}>{st.txt}{st.at && <span className="muted"> · {fdatetime(st.at)}</span>}</span>
-                          <button className="linkbtn" onClick={() => setRegSend([t.id])}>{st.k === 'none' ? 'ارسال لینک ثبت صنف' : 'ارسال دوباره'}</button>
-                        </div>
-                      );
-                    })()}</td>
-                    <td>{t.active && <StatusPill s={s} />}{inv?.email_error && <div className="err small ltr" title={inv.email_error}>{inv.email_error.slice(0, 60)}</div>}</td>
-                    <td className="muted small">{fdatetime(inv?.sent_at)}</td>
-                    <td>
-                      <div className="acts">
-                        {t.active && canSend && s !== 'answered' && (
-                          <button className="btn sm" onClick={() => setSending([t.id])}><Icon name={s === 'none' ? 'send' : 'refresh'} />{s === 'none' ? 'ارسال' : 'ارسال دوباره'}</button>
-                        )}
-                        {t.active && inv && !inv.revoked_at && r?.status === 'open' && (
-                          <button className="iconbtn danger" title="لغو لینک" aria-label="لغو لینک" onClick={() => revoke(t)}><Icon name="ban" /></button>
-                        )}
-                        <button className="iconbtn" title="ویرایش" aria-label="ویرایش" onClick={() => setEditing(t)}><Icon name="edit" /></button>
-                        {t.active
-                          ? <button className="btn sm ghost" title="از فهرست کنار برود؛ پاسخ‌های قبلی می‌ماند" onClick={() => setActive(t, false)}>غیرفعال</button>
-                          : <button className="btn sm" onClick={() => setActive(t, true)}>فعال کردن</button>}
-                        <button className="iconbtn danger" title="حذف کامل استاد" aria-label="حذف کامل استاد" onClick={() => remove(t)}><Icon name="trash" /></button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      {adding && (
+        <Sheet onClose={closeAdd} label="استاد جدید">
+          <form onSubmit={(e) => { if (bulk == null) return add(e); e.preventDefault(); addBulk(); }} style={{ display: 'contents' }}>
+            <div className="row sp"><h2>استاد جدید</h2>
+              <button type="button" className="btn ghost sm" onClick={() => { setBulk(bulk == null ? '' : null); setErr(null); }}>{bulk == null ? 'چند استاد با هم' : 'یکی‌یکی'}</button></div>
+            <div className="form">
+              {bulk == null ? (
+                <>
+                  <label className="wide">نام و تخلص<input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={120} /></label>
+                  <label className="wide">ایمیل<input className="ltr" type="email" placeholder="email@example.com" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+                </>
+              ) : (
+                <label className="wide">هر سطر یک استاد: نام، ایمیل<textarea autoFocus rows={6} value={bulk} onChange={(e) => setBulk(e.target.value)} placeholder={'احمد کریمی، ahmad@example.com'} /></label>
+              )}
+            </div>
+            {err && <p className="err" role="alert">{err}</p>}
+            <div className="actions"><button type="button" className="btn ghost" onClick={closeAdd}>انصراف</button><button className="btn primary" disabled={busy}>{busy ? '…' : 'افزودن'}</button></div>
+          </form>
+        </Sheet>
       )}
-
       {editing && <EditTeacher t={editing} c={c} onClose={() => setEditing(null)} />}
-      {sending && <SendSheet c={c} teacherIds={sending} onClose={() => { setSending(null); setSel(new Set()); }} />}
       {regSend && (
         <SendSheet c={c} preview={{ action: 'preview_reg', teacher_ids: regSend }} send={{ action: 'send_reg', teacher_ids: regSend }}
           note="استاد تازه: با این ایمیل، خودش صنف‌هایش را ثبت می‌کند (نام صنف، روزها، حضوری یا آنلاین، نام شاگردان). بعد شما در «صنف‌ها» تأیید می‌کنید. اگر نمی‌خواهید حالا بفرستید، این پنجره را ببندید."
           onSent={c.reloadW} onClose={() => setRegSend(null)} />
       )}
-    </section>
+    </Page>
   );
 }
 
