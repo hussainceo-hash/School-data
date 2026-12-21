@@ -216,7 +216,7 @@ details.more>.in{padding:2px 20px 18px;display:flex;flex-direction:column;gap:12
   .flts{grid-template-columns:1fr 1fr;gap:8px}
   .mh{display:none!important}
   .tbl:has(.mh){min-width:0}
-  .tbl:has(.mh) .pill{white-space:normal}
+  .tbl:has(.mh) .pill{white-space:normal;min-width:92px;justify-content:center;text-align:center}
   .tbl:has(.mh) .ltr{overflow-wrap:anywhere;font-size:12px}
   .tbl:has(.mh) th,.tbl:has(.mh) td{padding-inline:10px;white-space:normal}
   .sheet.xl .tbl{min-width:700px}
